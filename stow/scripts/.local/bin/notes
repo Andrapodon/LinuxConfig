@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# notes — Zero-friction Markdown notes launcher with automatic Git pull/push
+# Usage:
+#   notes            Open ~/Notes/Inbox.md
+#   notes daily      Open ~/Notes/Daily/YYYY-MM-DD.md
+#   notes find|f     Fuzzy-find any note with fzf
+#   notes <path>     Open ~/Notes/<path>
+# ==============================================================================
+set -euo pipefail
+
+NOTES_DIR="${NOTES_DIR:-${HOME}/Notes}"
+EDITOR_BIN="${EDITOR:-nvim}"
+SYNC_BIN="${HOME}/.local/bin/notes-sync"
+
+mkdir -p "${NOTES_DIR}"
+
+# Pull latest notes before opening (fail open if offline)
+if [ -x "${SYNC_BIN}" ]; then
+    "${SYNC_BIN}" >/dev/null 2>&1 || true
+fi
+
+TARGET=""
+case "${1:-}" in
+    "")
+        TARGET="${NOTES_DIR}/Inbox.md"
+        ;;
+    daily|d)
+        mkdir -p "${NOTES_DIR}/Daily"
+        TARGET="${NOTES_DIR}/Daily/$(date +%Y-%m-%d).md"
+        ;;
+    find|f)
+        if command -v fzf >/dev/null 2>&1; then
+            REL="$(cd "${NOTES_DIR}" && find . -type f -name '*.md' -not -path '*/.*' | sed 's|^\./||' | sort | fzf --height=65% --layout=reverse --prompt='Notes > ')" || exit 0
+            [ -n "${REL}" ] || exit 0
+            TARGET="${NOTES_DIR}/${REL}"
+        else
+            echo "Install fzf for 'notes find'." >&2
+            exit 1
+        fi
+        ;;
+    *)
+        TARGET="${NOTES_DIR}/$1"
+        mkdir -p "$(dirname "${TARGET}")"
+        ;;
+esac
+
+"${EDITOR_BIN}" "${TARGET}"
+
+# Commit & push in the background on exit
+if [ -x "${SYNC_BIN}" ]; then
+    (nohup "${SYNC_BIN}" >/dev/null 2>&1 </dev/null &)
+fi

@@ -1,0 +1,6 @@
+[Unit]
+Description=Auto-sync Markdown notes Git repository
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/notes-sync

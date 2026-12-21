@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# notes-sync — Automatic, zero-prompt Git sync for plain Markdown notes
+# Safe to run offline, concurrently (flock), from cron, or from systemd timers.
+# ==============================================================================
+set -euo pipefail
+
+NOTES_DIR="${NOTES_DIR:-${HOME}/Notes}"
+LOCK_FILE="${NOTES_DIR}/.sync.lock"
+REMOTE_NAME="${REMOTE_NAME:-origin}"
+BRANCH_NAME="${BRANCH_NAME:-main}"
+
+if [ ! -d "${NOTES_DIR}/.git" ]; then
+    exit 0
+fi
+
+cd "${NOTES_DIR}"
+
+# Prevent overlapping runs between launcher, timer, and cron
+exec 9>"${LOCK_FILE}"
+flock -w 10 9 || exit 0
+
+export GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh -o BatchMode=yes -o ConnectTimeout=6}"
+HOST_TAG="$(hostname 2>/dev/null || uname -n)"
+
+# 1. Stage & commit local edits with automatic timestamp message (works offline)
+git add -A
+if ! git diff --cached --quiet; then
+    git commit -q -m "sync(${HOST_TAG}): $(date -Iseconds)" || true
+fi
+
+# 2. Fetch remote (fail open quietly when offline)
+if ! git fetch "${REMOTE_NAME}" "${BRANCH_NAME}" -q 2>/dev/null; then
+    exit 0
+fi
+
+REMOTE_REF="${REMOTE_NAME}/${BRANCH_NAME}"
+if ! git rev-parse --verify "${REMOTE_REF}" >/dev/null 2>&1; then
+    git push -u "${REMOTE_NAME}" "${BRANCH_NAME}" -q 2>/dev/null || true
+    exit 0
+fi
+
+# 3. Rebase onto remote; on conflict preserve local edits as .conflict-*.md copies
+if ! git rebase --autostash "${REMOTE_REF}" -q 2>/dev/null; then
+    CONFLICTS="$(git diff --name-only --diff-filter=U 2>/dev/null || true)"
+    git rebase --abort 2>/dev/null || true
+    if [ -n "${CONFLICTS}" ]; then
+        TS="$(date +%Y%m%d_%H%M%S)"
+        TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/notes-conflict-XXXXXX")"
+        while IFS= read -r rel; do
+            [ -n "${rel}" ] && [ -f "${rel}" ] || continue
+            mkdir -p "${TMP_DIR}/$(dirname "${rel}")"
+            cp -a "${rel}" "${TMP_DIR}/${rel}"
+        done <<< "${CONFLICTS}"
+        git reset --hard "${REMOTE_REF}" -q
+        while IFS= read -r rel; do
+            [ -n "${rel}" ] && [ -f "${TMP_DIR}/${rel}" ] || continue
+            base="${rel%.md}"
+            cp -a "${TMP_DIR}/${rel}" "${base}.conflict-${HOST_TAG}-${TS}.md"
+        done <<< "${CONFLICTS}"
+        rm -rf "${TMP_DIR}"
+        git add -A
+        git commit -q -m "sync(${HOST_TAG}): preserve conflict copies ${TS}" || true
+    fi
+fi
+
+# 4. Push cleanly (fail open quietly when offline)
+git push -u "${REMOTE_NAME}" "${BRANCH_NAME}" -q 2>/dev/null || true

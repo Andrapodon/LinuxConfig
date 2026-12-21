@@ -128,6 +128,12 @@ pacman_packages_core:
   - firefox
   - keepassxc
   - rbw
+  - syncthing
+  - tailscale
+  - mosh
+  - vdirsyncer
+  - khal
+  - khard
   - libfido2
   - nitrokey-udev-rules
   - python-pynitrokey
@@ -236,7 +242,6 @@ aur_packages_core:
   - avizo
   - volumectl
   - swayhide
-  - joplin-beta-bin
   - jabref-bin
   - seadrive-gui
   - antigravity-ide

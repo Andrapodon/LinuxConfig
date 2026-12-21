@@ -1,6 +1,6 @@
 [Unit]
-Description=User Workspace (Antigravity, JabRef, Joplin)
-Wants=antigravity-ide.service joplin.service
+Description=User Workspace (Antigravity, JabRef)
+Wants=antigravity-ide.service
 
 [Install]
 WantedBy=default.target

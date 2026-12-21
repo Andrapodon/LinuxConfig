@@ -141,7 +141,7 @@ Once inside Sway (with `firefox` installed) — or from a TTY using `pinentry-cu
 
      ```bash
      # Optional: set FIDO2 PIN first (if not already set)
-     nitropy nk3 fido2 set-pin
+     nitropy fido2 set-pin
 
      # Generate resident FIDO2 SSH key (PIN + physical touch required)
      ssh-keygen -t ed25519-sk -O resident -O verify-required -C "$(hostname)-nk3"

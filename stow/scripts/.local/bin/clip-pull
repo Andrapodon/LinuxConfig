@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# clip-pull — Pull slot from RAM-only HTTPS clipboard (https://clip.andrapodon.ch)
+# Works through corporate $HTTPS_PROXY with zero VPN/SSH required.
+# Usage: clip-pull [slot] [--burn] | wl-copy
+# ==============================================================================
+set -euo pipefail
+
+CLIP_URL="${CLIP_URL:-https://clip.andrapodon.ch}"
+CLIP_TOKEN_FILE="${CLIP_TOKEN_FILE:-${HOME}/.config/clip/token}"
+SLOT="default"
+BURN=""
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --burn|-b)
+            BURN="1"
+            shift
+            ;;
+        -h|--help)
+            echo "Usage: clip-pull [slot] [--burn]"
+            exit 0
+            ;;
+        *)
+            SLOT="$1"
+            shift
+            ;;
+    esac
+done
+
+if [ ! -f "${CLIP_TOKEN_FILE}" ]; then
+    echo "clip-pull: missing token file ${CLIP_TOKEN_FILE}" >&2
+    exit 1
+fi
+
+TOKEN="$(tr -d '\r\n' < "${CLIP_TOKEN_FILE}")"
+URL="${CLIP_URL}/clip/${SLOT}"
+[ -n "${BURN}" ] && URL="${URL}?burn=1"
+
+curl -fsS -H "Authorization: Bearer ${TOKEN}" "${URL}"

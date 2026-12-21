@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# clip-push — Push stdin to RAM-only HTTPS clipboard (https://clip.andrapodon.ch)
+# Works through corporate $HTTPS_PROXY with zero VPN/SSH required.
+# Usage: wl-paste | clip-push [slot] [--burn] [--ttl SECONDS]
+# ==============================================================================
+set -euo pipefail
+
+CLIP_URL="${CLIP_URL:-https://clip.andrapodon.ch}"
+CLIP_TOKEN_FILE="${CLIP_TOKEN_FILE:-${HOME}/.config/clip/token}"
+SLOT="default"
+BURN=""
+TTL="900"
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --burn|-b)
+            BURN="1"
+            shift
+            ;;
+        --ttl|-t)
+            TTL="${2:?Missing seconds for --ttl}"
+            shift 2
+            ;;
+        -h|--help)
+            echo "Usage: <cmd> | clip-push [slot] [--burn] [--ttl SECONDS]"
+            exit 0
+            ;;
+        *)
+            SLOT="$1"
+            shift
+            ;;
+    esac
+done
+
+if [ ! -f "${CLIP_TOKEN_FILE}" ]; then
+    echo "clip-push: missing token file ${CLIP_TOKEN_FILE}" >&2
+    exit 1
+fi
+
+TOKEN="$(tr -d '\r\n' < "${CLIP_TOKEN_FILE}")"
+QUERY="ttl=${TTL}"
+[ -n "${BURN}" ] && QUERY="${QUERY}&burn=1"
+
+curl -fsS -X POST \
+    -H "Authorization: Bearer ${TOKEN}" \
+    -H "Content-Type: text/plain; charset=utf-8" \
+    --data-binary @- \
+    "${CLIP_URL}/clip/${SLOT}?${QUERY}"
+echo ""

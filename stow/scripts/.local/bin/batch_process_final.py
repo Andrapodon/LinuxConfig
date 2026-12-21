@@ -155,7 +155,7 @@ def main() -> int:
     if not api_key or not base_url or not token:
         print(
             "Error: GEMINI_API_KEY, PAPERLESS_URL (--url), and PAPERLESS_TOKEN (--token) must be set.\n"
-            "Tip: pass them via `pass-cli run` or environment variables.",
+            "Tip: pass them via `rbw get` or environment variables.",
             file=sys.stderr,
         )
         return 1

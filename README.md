@@ -1,8 +1,8 @@
 # Arch Linux Sway Workstation Setup (`LinuxConfig`)
 
-Automated two-stage provisioning for a **UEFI + Btrfs** Arch Linux laptop with **GRUB snapshot booting** (`snapper` + `snap-pac` + `grub-btrfs` + `bioshock.png`), **GNU Stow** dotfiles, [`config.nvim`](https://github.com/Andrapodon/config.nvim), Brother **QL-720NW** LaTeX printing ([`ql-print`](stow/scripts/.local/bin/ql-print)), **Proton `pass-cli`** secret management, and **3-2-1 remote backups** via **Borgmatic** (`Homelab` + `Hetzner Storage Box`).
+Automated two-stage provisioning for a **UEFI + Btrfs** Arch Linux laptop with **GRUB snapshot booting** (`snapper` + `snap-pac` + `grub-btrfs` + `bioshock.png`), **GNU Stow** dotfiles, [`config.nvim`](https://github.com/Andrapodon/config.nvim), Brother **QL-720NW** LaTeX printing ([`ql-print`](stow/scripts/.local/bin/ql-print)), **Vaultwarden (`rbw`) + Nitrokey 3** secret/key management, and **3-2-1 remote backups** via **Borgmatic** (`Homelab` + `Hetzner Storage Box`).
 
-This repository is public and contains **no secrets, private keys, or personal server endpoints**. Machine-specific overrides live in the gitignored `ansible/inventory/group_vars/local.yml`, and credentials/keys live in Proton Pass.
+This repository is public and contains **no secrets, private keys, or personal server endpoints**. Machine-specific overrides live in the gitignored `ansible/inventory/group_vars/local.yml`, and credentials live in self-hosted Vaultwarden (`rbw`).
 
 ---
 
@@ -14,7 +14,7 @@ This repository is public and contains **no secrets, private keys, or personal s
    - Copies this repository cleanly into `/home/<user>/LinuxConfig` (removing temporary `user_credentials.json`).
 2. **Stage 2 — `ansible/` (run post-boot, idempotent)**
    - [`playbook.yml`](ansible/playbook.yml) enables `[multilib]`, bootstraps `yay-bin`, installs curated Sway/Wayland, Science/R/Quarto/LaTeX, Container, CAD/3D, Creative, Gaming, Printing (`brother-ql`), and Laptop packages defined in [`all.yml`](ansible/inventory/group_vars/all.yml).
-   - Stows `stow/*` packages into `$HOME` (including scripts in `~/.local/bin/`), clones `Andrapodon/config.nvim` into `~/.config/nvim`, configures UFW + Snapper + `grub-btrfs`, and installs `proton-pass-cli-bin`.
+   - Stows `stow/*` packages into `$HOME` (including scripts in `~/.local/bin/`), clones `Andrapodon/config.nvim` into `~/.config/nvim`, configures UFW + Snapper + `grub-btrfs`, enables `pcscd.socket`, and installs `rbw` plus the Nitrokey 3 stack (`libfido2`, `nitrokey-udev-rules`, `python-pynitrokey`, `opensc`, `pcsclite`, `ccid`).
    - Optionally hardens `sshd`, configures WireGuard WAN auto-connect, enables hardware-specific laptop tweaks (`local.yml`), and deploys `/etc/borgmatic.d/{homelab,hetzner}.yaml` + `borgmatic.timer`.
 
 ---
@@ -120,37 +120,41 @@ Stage 1 installs the **Minimal** profile with **NetworkManager** (leaving `ly` +
 
 ---
 
-## Part 3: Proton `pass-cli`, Secrets & Ansible Pass 2
+## Part 3: Vaultwarden (`rbw`), Nitrokey 3 & Ansible Pass 2
 
-Once inside Sway (with `firefox` installed) — or even from a headless TTY using a Personal Access Token — sign into Proton Pass to restore SSH keys, `.pem` certificates, and secret config values.
+Once inside Sway (with `firefox` installed) — or from a TTY using `pinentry-curses` — configure `rbw` against your self-hosted Vaultwarden server and initialize your Nitrokey 3 hardware-backed SSH keys (`ed25519-sk`).
 
-1. **Authenticate `pass-cli`:**
-   Because Sway runs without GNOME Keyring or KWallet enabled by default, tell `pass-cli` to store its key cleanly via filesystem protection (add this to `~/.bashrc` or export in your shell):
+1. **Configure and unlock `rbw` (Vaultwarden CLI):**
+   Point `rbw` at your Vaultwarden instance and log in (unlocks an in-memory `rbw-agent` daemon):
 
    ```bash
-   export PROTON_PASS_KEY_PROVIDER=fs
+   rbw config set base_url https://<your-vaultwarden-domain>
+   rbw config set email <your-email>
+   rbw config set pinentry pinentry-curses   # or pinentry-gtk-2 / pinentry-qt
+   rbw config set lock_timeout 3600
+   rbw login
+   rbw sync
    ```
 
-   Then log in using **either**:
-   - **Web login (inside Sway with Firefox):**
+2. **Initialize Nitrokey 3 hardware-backed SSH keys & restore backup key:**
+   - **User SSH keys (resident `ed25519-sk` on Nitrokey 3):**
 
      ```bash
-     pass-cli login
+     # Optional: set FIDO2 PIN first (if not already set)
+     nitropy nk3 fido2 set-pin
+
+     # Generate resident FIDO2 SSH key (PIN + physical touch required)
+     ssh-keygen -t ed25519-sk -O resident -O verify-required -C "$(hostname)-nk3"
+
+     # On another/new machine, pull only the public key + opaque handle from the stick:
+     # ssh-keygen -K
      ```
 
-   - **Headless / no-browser login (TTY or SSH, using a Proton Pass PAT):**
-
-     ```bash
-     pass-cli login --pat "pst_<token>::<key>"
-     ```
-
-2. **Restore SSH keys, `.pem` certificates, and root's backup key:**
-   - **User SSH keys / `.pem` certs:** either use Proton Pass's built-in agent (`pass-cli ssh-agent start` / `pass-cli ssh-agent load`) or extract your private keys / `.pem` files with `pass-cli item view` / `pass-cli item attachment` / `pass-cli inject` into `~/.ssh/` (`chmod 700 ~/.ssh && chmod 600 ~/.ssh/id_*`).
-   - **Root SSH key for unattended Borgmatic backups (`borgmatic.timer` runs as `root`):** restore your backup key cleanly to `/root/.ssh/id_ed25519` with strict permissions:
+   - **Root SSH key for unattended Borgmatic backups (`borgmatic.timer` runs as `root`):** restore your backup key cleanly to `/root/.ssh/id_ed25519` with strict permissions (retrieve via `rbw get` or secure transfer):
 
      ```bash
      sudo install -d -m 700 -o root -g root /root/.ssh
-     # Write private key from pass-cli (or ~/.ssh) into /root/.ssh/id_ed25519 (mode 0600)
+     # Write private key into /root/.ssh/id_ed25519 (mode 0600)
      sudo chmod 600 /root/.ssh/id_ed25519
      ```
 
@@ -174,7 +178,7 @@ Once inside Sway (with `firefox` installed) — or even from a headless TTY usin
    chmod 600 inventory/group_vars/local.yml
    ```
 
-   Edit `inventory/group_vars/local.yml` (based on [`local.yml.example`](ansible/inventory/group_vars/local.yml.example), or populate a template via `pass-cli inject --in-file ... --out-file inventory/group_vars/local.yml --file-mode 0600`):
+   Edit `inventory/group_vars/local.yml` (based on [`local.yml.example`](ansible/inventory/group_vars/local.yml.example), pulling values from `rbw get <item>` as needed):
    - `ssh_remote.maintainer_public_keys`: add your ED25519 public key so `sshd` is hardened (key-only) and enabled.
    - `home_wifi_ssids` & `wireguard.*`: set `wireguard.enabled: true` + endpoint/keys to auto-connect WireGuard whenever outside home Wi-Fi.
    - `borgmatic_targets`: set `encryption_passphrase`, `homelab_enabled: true` + `homelab_repo`, and `hetzner_enabled: true` + `hetzner_repo` (`ssh://uXXXXXX@uXXXXXX.your-storagebox.de:23/./archlaptop`).
@@ -215,7 +219,7 @@ systemctl status borgmatic.timer
 ```
 
 > [!CAUTION]
-> Save your `encryption_passphrase` AND `sudo borgmatic key export` output inside **Proton Pass**! Without the passphrase and repokey, remote encrypted archives cannot be restored if the laptop SSD is lost.
+> Save your `encryption_passphrase` AND `sudo borgmatic key export` output inside **Vaultwarden** (and offline recovery storage)! Without the passphrase and repokey, remote encrypted archives cannot be restored if the laptop SSD is lost.
 
 ### 2. Selective Data Migration from the Old SSD
 
@@ -261,7 +265,7 @@ Reboot to confirm the custom `bioshock.png` GRUB background and the **Arch Linux
   ```
 
 - **Paperless-ngx AI Document Tagger ([`batch_process_final.py`](stow/scripts/.local/bin/batch_process_final.py)):**
-  Reads `GEMINI_API_KEY`, `PAPERLESS_URL` (`--url`), `PAPERLESS_TOKEN` (`--token`), and optional `PAPERLESS_USER` (`--user`) at runtime — wrap with `pass-cli run` or shell environment variables so no tokens sit on disk.
+  Reads `GEMINI_API_KEY`, `PAPERLESS_URL` (`--url`), `PAPERLESS_TOKEN` (`--token`), and optional `PAPERLESS_USER` (`--user`) at runtime — pull them via `rbw get` or shell environment variables so no tokens sit on disk.
 - **Homelab Proxmox LXC Upgrade Helpers:** `upgrade_lxc.sh`, `wait_for_debian13.sh`, `finish_upgrade.sh`.
 
 ### Customizing Packages & Features

@@ -76,6 +76,12 @@
     enabled: true
     state: started
 
+- name: Enable PC/SC smartcard socket for Nitrokey OpenPGP/PIV/PKCS#11
+  ansible.builtin.systemd:
+    name: pcscd.socket
+    enabled: true
+    state: started
+
 - name: Enable bluetooth service
   ansible.builtin.systemd:
     name: bluetooth.service

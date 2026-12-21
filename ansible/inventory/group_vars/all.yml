@@ -127,6 +127,13 @@ pacman_packages_core:
   - nano-syntax-highlighting
   - firefox
   - keepassxc
+  - rbw
+  - libfido2
+  - nitrokey-udev-rules
+  - python-pynitrokey
+  - opensc
+  - pcsclite
+  - ccid
   - obsidian
   - libreoffice-still
   - libreoffice-still-de
@@ -234,7 +241,6 @@ aur_packages_core:
   - seadrive-gui
   - antigravity-ide
   - antigravity-cli
-  - proton-pass-cli-bin
 
 aur_packages_dev_science:
   - quarto-cli-bin

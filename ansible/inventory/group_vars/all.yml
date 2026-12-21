@@ -20,6 +20,7 @@ features:
   gaming: true
   printing: true
   peripherals: true
+  intel_gpu: true
   firewall: true
   pacman_hook: true
 
@@ -147,10 +148,22 @@ pacman_packages_dev_science:
   - r
   - jupyterlab
   - texlive-basic
+  - texlive-luatex
+  - texlive-latexextra
+  - texlive-fontsrecommended
+  - texlive-binextra
+  - texlive-bibtexextra
+  - biber
+  - texlive-langgerman
+  - texlive-langfrench
+  - texlive-langspanish
   - texstudio
+  - typst
+  - tinymist
   - pandoc-cli
   - python-pynvim
   - tree-sitter-cli
+  - klavaro
 
 pacman_packages_containers:
   - docker
@@ -204,6 +217,11 @@ pacman_packages_peripherals:
   - blueman
   - solaar
   - piper
+
+pacman_packages_intel_gpu:
+  - intel-media-driver
+  - libva-utils
+  - vulkan-intel
 
 # Curated AUR package groups (installed via yay)
 aur_packages_core:

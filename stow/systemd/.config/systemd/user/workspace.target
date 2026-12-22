@@ -1,6 +1,5 @@
 [Unit]
-Description=User Workspace (Antigravity, JabRef)
-Wants=antigravity-ide.service
+Description=User Workspace (JabRef)
 
 [Install]
 WantedBy=default.target

@@ -9,15 +9,10 @@
   loop:
     - .config
     - .config/alacritty
-    - .config/Code
-    - .config/Code/User
     - .config/fuzzel
     - .config/htop
     - .config/keepassxc
     - .config/nano
-    - .config/obsidian
-    - .config/rstudio
-    - .config/RStudio
     - .config/sway
     - .config/systemd
     - .config/systemd/user

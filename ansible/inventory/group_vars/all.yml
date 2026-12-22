@@ -41,16 +41,11 @@ enable_backlight_udev: true
 # Stow packages under LinuxConfig/stow/
 stow_packages:
   - alacritty
-  - antigravity-ide
-  - Code
   - fuzzel
   - homedir
   - htop
   - keepassxc
   - nano
-  - obsidian
-  - rstudio
-  - RStudio
   - scripts
   - sway
   - systemd
@@ -140,7 +135,6 @@ pacman_packages_core:
   - opensc
   - pcsclite
   - ccid
-  - obsidian
   - libreoffice-still
   - libreoffice-still-de
   - libreoffice-still-en-gb
@@ -149,9 +143,6 @@ pacman_packages_core:
   - xournalpp
   - zathura
   - zathura-pdf-mupdf
-  - signal-desktop
-  - discord
-  - spotify-launcher
   - mpv
   - vlc
   - yt-dlp
@@ -243,7 +234,6 @@ aur_packages_core:
   - swayhide
   - jabref-bin
   - seadrive-gui
-  - antigravity-ide
   - antigravity-cli
 
 aur_packages_dev_science:

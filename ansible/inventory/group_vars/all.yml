@@ -143,6 +143,8 @@ pacman_packages_core:
   - xournalpp
   - zathura
   - zathura-pdf-mupdf
+  - fractal
+  - baresip
   - mpv
   - vlc
   - yt-dlp

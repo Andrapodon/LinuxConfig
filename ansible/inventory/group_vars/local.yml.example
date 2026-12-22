@@ -34,3 +34,28 @@ borgmatic_targets:
   hetzner_enabled: false
   # Example Hetzner Storage Box Borg repo via SSH (port 23, ./ relative path):
   hetzner_repo: "ssh://uXXXXXX@uXXXXXX.your-storagebox.de:23/./archlaptop"
+
+homelab_access:
+  split_dns:
+    enabled: false
+    servers:
+      - "10.0.0.1"
+    domains:
+      - "~internal.example.org"
+  headscale:
+    enabled: false
+    login_server: "https://hs.example.org"
+    auth_key: ""
+    accept_dns: true
+    accept_routes: true
+    extra_args: []
+  mtls:
+    client_pem: ""
+    dest_path: ""   # defaults to ~/.ssh/aidos_mtls_client.pem
+  ssh_config_block: |
+    Host homelab
+        HostName 10.0.0.2
+        User youruser
+  borg_root_ssh_private_key: ""
+  root_known_hosts: []
+  clip_token: ""

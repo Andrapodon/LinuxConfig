@@ -26,6 +26,7 @@
     - dotfiles
     - laptop_system
     - seadrive
+    - homelab_access
     - ssh_remote
     - wireguard_vpn
     - borgmatic_backups

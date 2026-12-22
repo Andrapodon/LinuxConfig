@@ -121,6 +121,7 @@ pacman_packages_core:
   - btop
   - tmux
   - fzf
+  - jq
   - fastfetch
   - htop
   - nano
@@ -239,7 +240,6 @@ pacman_packages_intel_gpu:
 aur_packages_core:
   - workstyle-git
   - avizo
-  - volumectl
   - swayhide
   - jabref-bin
   - seadrive-gui
@@ -303,7 +303,7 @@ borgmatic_policy:
   keep_weekly: 4
   keep_monthly: 6
 
-# Target credentials/endpoints (override all keys cleanly in local.yml)
+# Target credentials/endpoints (override all keys cleanly in local.yml or Vaultwarden notes)
 borgmatic_targets:
   ssh_key_path: "/root/.ssh/id_ed25519"
   encryption_passphrase: ""
@@ -311,3 +311,26 @@ borgmatic_targets:
   homelab_repo: ""
   hetzner_enabled: false
   hetzner_repo: ""
+
+# Homelab access bootstrap (Headscale, Split-DNS, per-device mTLS, SSH config, clip token)
+# Populate real values in Vaultwarden Secure Notes and run ./run-pass2.sh (or gitignored local.yml)
+homelab_access:
+  split_dns:
+    enabled: false
+    configure_resolved: false
+    servers: []
+    domains: []
+  headscale:
+    enabled: false
+    login_server: ""
+    auth_key: ""
+    accept_dns: true
+    accept_routes: true
+    extra_args: []
+  mtls:
+    client_pem: ""
+    dest_path: ""   # defaults to /home/{{ target_user }}/.ssh/aidos_mtls_client.pem
+  ssh_config_block: ""
+  borg_root_ssh_private_key: ""
+  root_known_hosts: []
+  clip_token: ""

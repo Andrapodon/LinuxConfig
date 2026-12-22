@@ -170,31 +170,27 @@ Once inside Sway (with `firefox` installed) — or from a TTY using `pinentry-cu
      sudo ssh -i /root/.ssh/id_ed25519 -p 23 uXXXXXX@uXXXXXX.your-storagebox.de ls
      ```
 
-3. **Create and populate gitignored `ansible/inventory/group_vars/local.yml`:**
+3. **Recommended: Zero-Disk-Secret Pass 2 via Vaultwarden (`rbw`) + `./run-pass2.sh`:**
+   Store two YAML **Secure Notes** inside Vaultwarden (default folder: **`Homelab`**):
+   - `homelab-shared.yml`: shared `homelab_access` (`headscale.login_server`, `split_dns`, `ssh_config_block`, `root_known_hosts`, `borg_root_ssh_private_key`, `clip_token`), `ssh_remote.maintainer_public_keys`, `home_wifi_ssids`, and shared `borgmatic_targets` defaults.
+   - `homelab-host-<hostname>.yml`: per-device overrides (that machine's unique `homelab_access.mtls.client_pem`, `borgmatic_targets` repo path, optional hardware flags).
+
+   Then run Pass 2 (pulls notes into `/dev/shm` RAM only, deep-merges nested dicts, runs Ansible with `no_log: true` on secrets, and wipes `/dev/shm` on exit):
 
    ```bash
    cd ~/LinuxConfig/ansible
-   cp inventory/group_vars/local.yml.example inventory/group_vars/local.yml
-   chmod 600 inventory/group_vars/local.yml
+   ./run-pass2.sh
+   # Optional one-time Headscale pre-auth key (avoids saving auth key in a note):
+   HEADSCALE_AUTHKEY="<one-time-preauth-key>" ./run-pass2.sh
    ```
 
-   Edit `inventory/group_vars/local.yml` (based on [`local.yml.example`](ansible/inventory/group_vars/local.yml.example), pulling values from `rbw get <item>` as needed):
-   - `ssh_remote.maintainer_public_keys`: add your ED25519 public key so `sshd` is hardened (key-only) and enabled.
-   - `home_wifi_ssids` & `wireguard.*`: set `wireguard.enabled: true` + endpoint/keys to auto-connect WireGuard whenever outside home Wi-Fi.
-   - `borgmatic_targets`: set `encryption_passphrase`, `homelab_enabled: true` + `homelab_repo`, and `hetzner_enabled: true` + `hetzner_repo` (`ssh://uXXXXXX@uXXXXXX.your-storagebox.de:23/./archlaptop`).
-   - **Hardware-specific toggles** (kept `false` in [`all.yml`](ansible/inventory/group_vars/all.yml) by default): enable `enable_trackpoint_scroller: true` only on a ThinkPad with a TrackPoint, or `enable_tlp_custom_conf: true` / `enable_custom_sleep_conf: true` if desired.
-   - *(Optional)* Encrypt `local.yml` at rest:
+   *(Alternative manual path: copy `inventory/group_vars/local.yml.example` to gitignored `inventory/group_vars/local.yml` with `chmod 600`, populate values from `rbw get`, optionally run `ansible-vault encrypt inventory/group_vars/local.yml`, and run `ansible-playbook playbook.yml [--ask-vault-pass]`.)*
 
-     ```bash
-     ansible-vault encrypt inventory/group_vars/local.yml
-     ```
-
-4. **Run Ansible Pass 2:**
+4. **Re-run Pass 2 anytime** after rotating certificates or updating Vaultwarden notes:
 
    ```bash
    cd ~/LinuxConfig/ansible
-   ansible-playbook playbook.yml
-   # Add --ask-vault-pass if you encrypted local.yml with ansible-vault
+   ./run-pass2.sh --tags homelab_access
    ```
 
 5. **Switch Git origins from HTTPS to SSH** once SSH keys are active so you can push updates cleanly:

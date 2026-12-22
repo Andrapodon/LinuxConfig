@@ -91,6 +91,18 @@
     line: 'session    optional     pam_gnome_keyring.so auto_start'
   when: ly_pam_file.stat.exists
 
+- name: Check if /etc/ly/config.ini exists
+  ansible.builtin.stat:
+    path: /etc/ly/config.ini
+  register: ly_config_file
+
+- name: Configure ly display manager animation (matrix / cmatrix)
+  ansible.builtin.lineinfile:
+    path: /etc/ly/config.ini
+    regexp: '^#?\s*animation\s*='
+    line: "animation = {{ ly_animation | default('matrix') }}"
+  when: ly_config_file.stat.exists
+
 - name: Enable core network service
   ansible.builtin.systemd:
     name: NetworkManager.service

@@ -37,6 +37,7 @@ enable_tlp_custom_conf: false
 enable_custom_sleep_conf: false
 disable_ipv6: false
 enable_backlight_udev: true
+ly_animation: "matrix"
 
 # Stow packages under LinuxConfig/stow/
 stow_packages:

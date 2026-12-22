@@ -44,7 +44,6 @@ stow_packages:
   - fuzzel
   - homedir
   - htop
-  - keepassxc
   - nano
   - scripts
   - sway
@@ -122,7 +121,7 @@ pacman_packages_core:
   - nano
   - nano-syntax-highlighting
   - firefox
-  - keepassxc
+  - gnome-keyring
   - rbw
   - tailscale
   - mosh

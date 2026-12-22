@@ -25,8 +25,8 @@ keep_daily: {{ borgmatic_policy.keep_daily }}
 keep_weekly: {{ borgmatic_policy.keep_weekly }}
 keep_monthly: {{ borgmatic_policy.keep_monthly }}
 
-consistency:
-  checks:
-    - repository
-    - archives
-  frequency: 2 weeks
+checks:
+  - name: repository
+    frequency: 2 weeks
+  - name: archives
+    frequency: 2 weeks

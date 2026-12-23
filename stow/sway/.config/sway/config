@@ -23,6 +23,7 @@ exec_always --no-startup-id workstyle &> /tmp/workstyle.log
 exec --no-startup-id autotiling &
 exec --no-startup-id swaync &
 exec --no-startup-id udiskie -t &
+exec --no-startup-id /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
 
 # Auto-lock & display power management (locks before deep sleep and after 5m idle)
 exec swayidle -w \

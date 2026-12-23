@@ -97,6 +97,7 @@ opensc
 openssh
 otf-font-awesome
 pacman-contrib
+pam-u2f
 pamixer
 pandoc-cli
 papirus-icon-theme

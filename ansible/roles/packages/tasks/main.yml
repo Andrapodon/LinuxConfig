@@ -194,6 +194,84 @@
   become_user: "{{ target_user }}"
   when: features.printing
 
+- name: Subscribe to centralized CUPS IPP Everywhere queues when configured
+  when:
+    - features.printing
+    - (cups_ipp_printers | default([])) | length > 0
+  block:
+    - name: Inspect existing CUPS printer queues
+      ansible.builtin.command: lpstat -v
+      register: cups_printers_existing
+      failed_when: false
+      changed_when: false
+      check_mode: false
+
+    - name: Reset missing CUPS queue list
+      ansible.builtin.set_fact:
+        cups_ipp_missing: []
+
+    - name: Record missing or mismatched CUPS IPP Everywhere queues
+      ansible.builtin.set_fact:
+        cups_ipp_missing: "{{ cups_ipp_missing + [item] }}"
+      loop: "{{ cups_ipp_printers }}"
+      when: "('device for ' ~ item.name ~ ': ' ~ item.uri) not in (cups_printers_existing.stdout_lines | default([]))"
+
+    - name: Probe CUPS server reachability before adding missing IPP queues
+      ansible.builtin.wait_for:
+        host: "{{ item.uri | urlsplit('hostname') }}"
+        port: "{{ item.uri | urlsplit('port') | default(631, true) }}"
+        timeout: 2
+        state: started
+      loop: "{{ cups_ipp_missing }}"
+      register: cups_server_probes
+      failed_when: false
+      changed_when: false
+      when: cups_ipp_missing | length > 0
+
+    - name: Add or update reachable CUPS IPP Everywhere queues
+      ansible.builtin.command:
+        argv:
+          - lpadmin
+          - -p
+          - "{{ item.item.name }}"
+          - -E
+          - -v
+          - "{{ item.item.uri }}"
+          - -m
+          - everywhere
+          - -D
+          - "{{ item.item.description | default(item.item.name) }}"
+      loop: "{{ cups_server_probes.results | default([]) }}"
+      when:
+        - not (item.skipped | default(false))
+        - (item.msg | default('')) == ''
+
+    - name: Refresh CUPS printer queues after updates
+      ansible.builtin.command: lpstat -v
+      register: cups_printers_after
+      failed_when: false
+      changed_when: false
+      when: cups_ipp_missing | length > 0
+
+    - name: Check current default CUPS printer
+      ansible.builtin.command: lpstat -d
+      register: cups_default_existing
+      failed_when: false
+      changed_when: false
+      check_mode: false
+      when: (cups_default_printer | default('')) | length > 0
+
+    - name: Set default CUPS printer when configured and present
+      ansible.builtin.command:
+        argv:
+          - lpadmin
+          - -d
+          - "{{ cups_default_printer }}"
+      when:
+        - (cups_default_printer | default('')) | length > 0
+        - "('system default destination: ' ~ cups_default_printer) != ((cups_default_existing.stdout | default('')) | trim)"
+        - "('device for ' ~ cups_default_printer ~ ':') in ((cups_printers_after.stdout | default(cups_printers_existing.stdout)) | default(''))"
+
 - name: Configure Docker service and group membership
   when: features.containers
   block:

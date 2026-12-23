@@ -299,6 +299,16 @@ seadrive:
   mount_point: "/home/{{ target_user }}/SeaDrive"
   enable_autostart: true
 
+# Centralized CUPS IPP Everywhere print queues (CT 112 over Headscale/LAN, non-blocking)
+cups_ipp_printers:
+  - name: "Epson_ET3750"
+    uri: "ipp://cups-server.tail.andrapodon.ch:631/printers/Epson_ET3750"
+    description: "Epson ET-3750 (via CT 112 CUPS)"
+  - name: "Brother_QL720NW"
+    uri: "ipp://cups-server.tail.andrapodon.ch:631/printers/Brother_QL720NW"
+    description: "Brother QL-720NW (via CT 112 CUPS)"
+cups_default_printer: "Epson_ET3750"
+
 # 3-2-1 Backups with Borgmatic 2.x + native Btrfs snapshots
 borgmatic_policy:
   source_directories:

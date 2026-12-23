@@ -19,7 +19,6 @@ ccid
 chafa
 cliphist
 cups
-discord
 distrobox
 docker
 docker-buildx
@@ -90,7 +89,6 @@ nitrokey-udev-rules
 nodejs
 noto-fonts
 noto-fonts-emoji
-obsidian
 openconnect
 openresolv
 opensc
@@ -122,12 +120,10 @@ rsync
 rust
 sane-airscan
 scribus
-signal-desktop
 slurp
 snap-pac
 snapper
 solaar
-spotify-launcher
 steam
 stow
 sudo

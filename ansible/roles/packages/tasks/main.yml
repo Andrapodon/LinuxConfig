@@ -148,6 +148,18 @@
     enabled: true
     state: started
 
+- name: Check if /etc/conf.d/wireless-regdom exists
+  ansible.builtin.stat:
+    path: /etc/conf.d/wireless-regdom
+  register: wireless_regdom_file
+
+- name: Configure Wi-Fi regulatory domain in /etc/conf.d/wireless-regdom
+  ansible.builtin.lineinfile:
+    path: /etc/conf.d/wireless-regdom
+    regexp: '^#?WIRELESS_REGDOM="{{ wireless_regdom }}"'
+    line: 'WIRELESS_REGDOM="{{ wireless_regdom }}"'
+  when: wireless_regdom_file.stat.exists and (wireless_regdom | default('') | length > 0)
+
 - name: Enable PC/SC smartcard socket for Nitrokey OpenPGP/PIV/PKCS#11
   ansible.builtin.systemd:
     name: pcscd.socket

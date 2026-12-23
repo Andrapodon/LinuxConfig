@@ -45,6 +45,7 @@ ly_config:
   battery_id: "BAT0"
 enable_intel_throttled: true
 kernel_mem_sleep_default: "deep"
+wireless_regdom: "CH"
 
 # Stow packages under LinuxConfig/stow/
 stow_packages:
@@ -114,6 +115,7 @@ pacman_packages_core:
   - networkmanager-openconnect
   - openconnect
   - networkmanager-openvpn
+  - wireless-regdb
   - pacman-contrib
   - rsync
   - stow

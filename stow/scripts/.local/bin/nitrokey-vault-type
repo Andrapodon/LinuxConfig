@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Decrypt Vaultwarden master password via Nitrokey 3 and auto-type with wtype.
 
-Designed to be launched inside a centered floating terminal bound to $mod+Shift+v:
+Designed to be launched inside a centered floating terminal bound to $mod+Shift+p:
   1. Focus the password field in Firefox (e.g. https://vault.hamartia.cloud).
-  2. Press $mod+Shift+v -> enter short FIDO2 PIN & touch Nitrokey 3.
+  2. Press $mod+Shift+p -> enter short FIDO2 PIN & touch Nitrokey 3.
   3. Window closes immediately, focus returns, and wtype types straight into the
      field after 350 ms — never touching disk, cmdline, clipboard, or cliphist.
 """

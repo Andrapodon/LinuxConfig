@@ -98,7 +98,7 @@ bindsym $mod+Shift+f exec firefox
 bindsym $mod+Shift+n exec joplin
 bindsym $mod+Shift+g exec gamemoderun chromium "https://play.geforcenow.com"
 bindsym $mod+Shift+w exec systemctl --user is-active --quiet workspace.target && systemctl --user stop workspace.target || systemctl --user start workspace.target
-bindsym $mod+Shift+v exec alacritty --class nitrokey-pin --title "Nitrokey Vault Unlock" -e /home/marc/.local/bin/nitrokey-vault-type
+bindsym $mod+Shift+p exec alacritty --class nitrokey-pin --title "Nitrokey Vault Unlock" -e /home/marc/.local/bin/nitrokey-vault-type
 
 
 

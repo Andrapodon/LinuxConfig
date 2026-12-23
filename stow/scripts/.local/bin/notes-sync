@@ -20,7 +20,13 @@ cd "${NOTES_DIR}"
 exec 9>"${LOCK_FILE}"
 flock -w 10 9 || exit 0
 
-export GIT_SSH_COMMAND="${GIT_SSH_COMMAND:-ssh -o BatchMode=yes -o ConnectTimeout=6}"
+if [ -z "${GIT_SSH_COMMAND:-}" ]; then
+    if [ -f "${HOME}/.ssh/id_ed25519_sync" ]; then
+        export GIT_SSH_COMMAND="ssh -i ${HOME}/.ssh/id_ed25519_sync -o IdentitiesOnly=yes -o PubkeyAcceptedAlgorithms=ssh-ed25519 -o ControlMaster=no -o ControlPath=none -o BatchMode=yes -o ConnectTimeout=6"
+    else
+        export GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=6"
+    fi
+fi
 HOST_TAG="$(hostname 2>/dev/null || uname -n)"
 
 # 1. Stage & commit local edits with automatic timestamp message (works offline)

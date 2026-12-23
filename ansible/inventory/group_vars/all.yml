@@ -311,6 +311,7 @@ borgmatic_policy:
     - "/home/*/.local/share/Trash"
     - "/home/*/.local/share/Steam"
     - "/home/*/.mozilla/firefox/*/storage/default/*/cache*"
+    - "/home/*/Quarantine"
   archive_name_format: "{hostname}-{now}"
   keep_daily: 7
   keep_weekly: 4

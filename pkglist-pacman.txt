@@ -32,7 +32,6 @@ esphome
 esptool
 fastfetch
 firefox
-fprintd
 fractal
 freecad
 fuzzel

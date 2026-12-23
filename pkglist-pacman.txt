@@ -6,6 +6,7 @@ base
 base-devel
 bash-completion
 biber
+bitwarden-cli
 blueman
 bluez
 bluez-utils
@@ -88,7 +89,6 @@ networkmanager
 networkmanager-openconnect
 networkmanager-openvpn
 nitrokey-udev-rules
-nodejs
 noto-fonts
 noto-fonts-emoji
 openconnect

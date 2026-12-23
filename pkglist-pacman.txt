@@ -158,6 +158,7 @@ tmux
 transmission-gtk
 tree-sitter-cli
 ttf-hack-nerd
+ttf-iosevka-nerd
 ttf-jetbrains-mono-nerd
 ttf-nerd-fonts-symbols-mono
 typst

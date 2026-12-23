@@ -1,5 +1,4 @@
 antigravity-cli
-antigravity-ide
 avizo
 bluetuith
 brother-ql720nw
@@ -13,4 +12,3 @@ swayhide
 tree-sitter-r
 workstyle-git
 yay-bin
-yay-bin-debug

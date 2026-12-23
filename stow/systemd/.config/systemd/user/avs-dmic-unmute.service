@@ -1,0 +1,10 @@
+[Unit]
+Description=Set Intel AVS DMIC hardware volume to unity gain (0 dB)
+After=pipewire.service wireplumber.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/amixer -c DMIC cset name='DMIC Volume' 2147483647
+
+[Install]
+WantedBy=default.target

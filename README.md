@@ -42,23 +42,34 @@ This repository is public and contains **no secrets, private keys, or personal s
      exit
      ```
 
-   Verify connectivity:
+   Harden the Live ISO before pulling packages (stops `reflector` races, IPv6 stalls, and the 256 MB RAM overlay limit), then verify IPv4 connectivity and sync the keyring + `git`:
 
    ```bash
-   curl -fsI https://archlinux.org
+   timedatectl set-ntp true
+   iw dev wlan0 set power_save off 2>/dev/null || true
+   systemctl stop reflector.service reflector.timer 2>/dev/null || true
+   mount -o remount,size=2G /run/archiso/cowspace
+   sysctl -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
+   cat <<'EOF' > /etc/pacman.d/mirrorlist
+   Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch
+   Server = https://pkg.adfinis.com/archlinux/$repo/os/$arch
+   EOF
+   curl -4 -fsI https://archlinux.org
+   pacman -Syy --noconfirm archlinux-keyring git
    ```
+
+   *(If `pacman` fails with `failed retrieving file`, comment out `DownloadUser` and add `DisableSandbox` under `[options]` in `/etc/pacman.conf`, clear `/var/lib/pacman/sync/*`, and re-run `pacman -Syy --noconfirm archlinux-keyring git`. IPv6 is disabled on the Live ISO runtime only — the installed system is unchanged unless you opt into `disable_ipv6: true` in `all.yml`.)*
 
 3. **Clone `LinuxConfig` over HTTPS** (no SSH keys required on the ISO) and start the installer:
 
    ```bash
-   command -v git >/dev/null || pacman -Sy --noconfirm git
    git clone https://github.com/Andrapodon/LinuxConfig.git ~/LinuxConfig
    cd ~/LinuxConfig/archinstall-config
    ./install-bootstrap.sh
    ```
 
 4. **Follow the interactive prompts:**
-   - Confirms root + UEFI + HTTPS and updates `archinstall` and `python` on the Live ISO.
+   - Automatically enforces the Live ISO hardening steps above (NTP sync, Wi-Fi `power_save off`, stopping `reflector`, `2G` cowspace, Live-ISO-only IPv6 off, Fastly GeoIP + Swiss Adfinis HTTPS mirrors, `archlinux-keyring` sync with automatic pacman 7 `DisableSandbox` fallback, and updating `archinstall` + `python`).
    - Lists `lsblk` disks and prompts for:
      - **Target disk** (e.g. `/dev/nvme0n1`)
      - **Hostname** (default: `archlaptop`)
@@ -67,7 +78,7 @@ This repository is public and contains **no secrets, private keys, or personal s
      - **Console keymap** (default: `de_CH-latin1`)
      - **Kernels** (default: `linux linux-zen`)
      - **`root`** and **user** passwords
-   - Runs `archinstall --dry-run` first, then asks you to type **`YES`** before wiping the target disk.
+   - Runs `archinstall --dry-run` (with `--skip-wkd` when supported by the installed `archinstall`), asks you to type **`YES`** before wiping the target disk, and runs the install with `--debug` for live progress output.
    - When finished, **remove the USB stick and reboot**:
 
      ```bash

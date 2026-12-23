@@ -21,14 +21,43 @@ if [ ! -d /sys/firmware/efi ]; then
     exit 1
 fi
 
-if ! curl -fsI --max-time 5 https://archlinux.org >/dev/null 2>&1; then
-    echo "[!] No internet connection detected."
+echo "[*] Hardening Live ISO environment (clock, Wi-Fi power-save, reflector, cowspace, IPv6)..."
+timedatectl set-ntp true 2>/dev/null || true
+for iface in /sys/class/net/wl*; do
+    [ -e "$iface" ] && iw dev "$(basename "$iface")" set power_save off 2>/dev/null || true
+done
+systemctl stop reflector.service reflector.timer 2>/dev/null || true
+if mountpoint -q /run/archiso/cowspace; then
+    mount -o remount,size=2G /run/archiso/cowspace 2>/dev/null || true
+fi
+# Disable IPv6 on the Live ISO runtime only (avoids dual-stack stalls during pacstrap)
+sysctl -w net.ipv6.conf.all.disable_ipv6=1 >/dev/null 2>&1 || true
+sysctl -w net.ipv6.conf.default.disable_ipv6=1 >/dev/null 2>&1 || true
+
+if ! curl -4 -fsI --max-time 8 https://archlinux.org >/dev/null 2>&1; then
+    echo "[!] No IPv4 internet connection detected."
     echo "    For Wi-Fi on Live ISO run: iwctl station wlan0 connect <SSID>"
     exit 1
 fi
 
+echo "[*] Pinning Fastly GeoIP CDN + Swiss Adfinis HTTPS mirrors on Live ISO..."
+cat <<'EOF' > /etc/pacman.d/mirrorlist
+# Hardened Live ISO mirrorlist (inherited by the installed system)
+Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch
+Server = https://pkg.adfinis.com/archlinux/$repo/os/$arch
+EOF
+
+echo "[*] Refreshing pacman databases and archlinux-keyring on Live ISO..."
+if ! pacman -Syy --noconfirm archlinux-keyring; then
+    echo "[!] Initial pacman sync failed; retrying with pacman download sandbox disabled..."
+    sed -i 's/^DownloadUser/#DownloadUser/' /etc/pacman.conf
+    grep -q '^DisableSandbox' /etc/pacman.conf || sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
+    rm -f /var/lib/pacman/sync/*
+    pacman -Syy --noconfirm archlinux-keyring
+fi
+
 echo "[*] Installing/updating archinstall and python on Live ISO..."
-pacman -Sy --noconfirm archinstall python
+pacman -S --noconfirm --needed archinstall python
 
 echo ""
 echo "Available disks:"
@@ -113,8 +142,13 @@ python3 "$SCRIPT_DIR/generate_config.py" \
 
 unset ARCH_ROOT_PASS ARCH_USER_PASS || true
 
+ARCHINSTALL_COMMON_ARGS=(--silent --skip-version-check --skip-wifi-check)
+if archinstall --help 2>&1 | grep -q -- '--skip-wkd'; then
+    ARCHINSTALL_COMMON_ARGS+=(--skip-wkd)
+fi
+
 echo "[*] Validating configuration with archinstall --dry-run..."
-archinstall --dry-run --silent --offline --skip-version-check --skip-wifi-check \
+archinstall --dry-run --offline "${ARCHINSTALL_COMMON_ARGS[@]}" \
     --config "$CONFIG_FILE" --creds "$CREDS_FILE"
 
 echo ""
@@ -129,7 +163,7 @@ if [ "$CONFIRM_WIPE" != "YES" ]; then
     exit 0
 fi
 
-archinstall --silent --skip-version-check --skip-wifi-check \
+archinstall --debug "${ARCHINSTALL_COMMON_ARGS[@]}" \
     --config "$CONFIG_FILE" --creds "$CREDS_FILE"
 
 if [ -f "$REPO_ROOT/pictures/bioshock.png" ] && [ -d /mnt/efi/grub ]; then

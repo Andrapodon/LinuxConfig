@@ -104,6 +104,7 @@ pacman_packages_core:
   - ttf-jetbrains-mono-nerd
   - ttf-nerd-fonts-symbols-mono
   - ttf-hack-nerd
+  - ttf-iosevka-nerd
   - papirus-icon-theme
   - ufw
   - wireguard-tools

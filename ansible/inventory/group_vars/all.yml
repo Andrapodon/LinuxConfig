@@ -37,7 +37,14 @@ enable_tlp_custom_conf: false
 enable_custom_sleep_conf: false
 disable_ipv6: false
 enable_backlight_udev: true
-ly_animation: "matrix"
+ly_config:
+  animation: "matrix"
+  animation_frame_delay: 4
+  animation_timeout_sec: 600
+  asterisk: "%"
+  battery_id: "BAT0"
+enable_intel_throttled: true
+kernel_mem_sleep_default: "deep"
 
 # Stow packages under LinuxConfig/stow/
 stow_packages:
@@ -47,6 +54,7 @@ stow_packages:
   - htop
   - nano
   - scripts
+  - solaar
   - sway
   - systemd
   - waybar
@@ -200,6 +208,7 @@ pacman_packages_gaming:
   - mangohud
   - lib32-gamemode
   - lib32-mangohud
+  - lib32-pipewire
 
 pacman_packages_printing:
   - cups
@@ -223,11 +232,18 @@ pacman_packages_peripherals:
   - blueman
   - solaar
   - piper
+  - powertop
+  - cpupower
 
 pacman_packages_intel_gpu:
   - intel-media-driver
   - libva-utils
   - vulkan-intel
+  - lib32-vulkan-intel
+  - vulkan-icd-loader
+  - lib32-vulkan-icd-loader
+  - vulkan-tools
+  - throttled
 
 # Curated AUR package groups (installed via yay)
 aur_packages_core:

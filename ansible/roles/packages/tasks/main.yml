@@ -96,11 +96,12 @@
     path: /etc/ly/config.ini
   register: ly_config_file
 
-- name: Configure ly display manager animation (matrix / cmatrix)
+- name: Apply curated ly display manager settings in /etc/ly/config.ini
   ansible.builtin.lineinfile:
     path: /etc/ly/config.ini
-    regexp: '^#?\s*animation\s*='
-    line: "animation = {{ ly_animation | default('matrix') }}"
+    regexp: '^#?\s*{{ item.key }}\s*='
+    line: "{{ item.key }} = {{ item.value }}"
+  loop: "{{ ly_config | default({}) | dict2items }}"
   when: ly_config_file.stat.exists
 
 - name: Enable core network service

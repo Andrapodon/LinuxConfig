@@ -1,0 +1,16 @@
+---
+- name: Rebuild initramfs
+  ansible.builtin.command: mkinitcpio -P
+
+- name: Regenerate GRUB config
+  ansible.builtin.command: grub-mkconfig -o /efi/grub/grub.cfg
+
+- name: Restart throttled
+  ansible.builtin.systemd:
+    name: throttled.service
+    state: restarted
+
+- name: Restart tlp
+  ansible.builtin.systemd:
+    name: tlp.service
+    state: restarted

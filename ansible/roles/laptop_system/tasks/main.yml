@@ -88,3 +88,96 @@
         daemon_reload: true
         enabled: true
         state: started
+
+- name: Configure hardware-agnostic TLP laptop efficiency profile
+  when: features.peripherals | default(false)
+  block:
+    - name: Ensure /etc/tlp.d directory exists
+      ansible.builtin.file:
+        path: /etc/tlp.d
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+      when: not (enable_tlp_custom_conf | default(false))
+
+    - name: Deploy 10-laptop-efficiency.conf TLP drop-in
+      ansible.builtin.copy:
+        src: "{{ dotfiles_dir }}/etc/tlp.d/10-laptop-efficiency.conf"
+        dest: /etc/tlp.d/10-laptop-efficiency.conf
+        remote_src: true
+        owner: root
+        group: root
+        mode: '0644'
+      when: not (enable_tlp_custom_conf | default(false))
+      notify: Restart tlp
+
+    - name: Enable and start tlp.service
+      ansible.builtin.systemd:
+        name: tlp.service
+        enabled: true
+        state: started
+
+- name: Configure Intel throttled daemon for power limits and firmware throttling
+  when: enable_intel_throttled | default(false)
+  block:
+    - name: Deploy /etc/throttled.conf
+      ansible.builtin.copy:
+        src: "{{ dotfiles_dir }}/etc/throttled.conf"
+        dest: /etc/throttled.conf
+        remote_src: true
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Restart throttled
+
+    - name: Enable and start throttled.service
+      ansible.builtin.systemd:
+        name: throttled.service
+        enabled: true
+        state: started
+
+- name: Configure Intel i915 display and HuC media acceleration options
+  when: features.intel_gpu | default(false)
+  block:
+    - name: Ensure /etc/modprobe.d directory exists
+      ansible.builtin.file:
+        path: /etc/modprobe.d
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Deploy /etc/modprobe.d/i915.conf
+      ansible.builtin.copy:
+        src: "{{ dotfiles_dir }}/etc/modprobe.d/i915.conf"
+        dest: /etc/modprobe.d/i915.conf
+        remote_src: true
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Rebuild initramfs
+
+- name: Configure default kernel suspend mode (mem_sleep_default) in GRUB
+  when: kernel_mem_sleep_default | default('') | length > 0
+  block:
+    - name: Check if /etc/default/grub exists
+      ansible.builtin.stat:
+        path: /etc/default/grub
+      register: grub_default_file
+
+    - name: Update existing mem_sleep_default in GRUB_CMDLINE_LINUX_DEFAULT
+      ansible.builtin.replace:
+        path: /etc/default/grub
+        regexp: '^(GRUB_CMDLINE_LINUX_DEFAULT="[^"]*)mem_sleep_default=\S+([^"]*")$'
+        replace: '\1mem_sleep_default={{ kernel_mem_sleep_default }}\2'
+      when: grub_default_file.stat.exists
+      notify: Regenerate GRUB config
+
+    - name: Append mem_sleep_default to GRUB_CMDLINE_LINUX_DEFAULT if absent
+      ansible.builtin.replace:
+        path: /etc/default/grub
+        regexp: '^(GRUB_CMDLINE_LINUX_DEFAULT="(?![^"]*\bmem_sleep_default=)[^"]*)"$'
+        replace: '\1 mem_sleep_default={{ kernel_mem_sleep_default }}"'
+      when: grub_default_file.stat.exists
+      notify: Regenerate GRUB config

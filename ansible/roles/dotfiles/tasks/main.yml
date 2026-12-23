@@ -12,6 +12,7 @@
     - .config/fuzzel
     - .config/htop
     - .config/nano
+    - .config/solaar
     - .config/sway
     - .config/systemd
     - .config/systemd/user

@@ -140,6 +140,7 @@ pacman_packages_core:
   - khal
   - khard
   - libfido2
+  - pam-u2f
   - nitrokey-udev-rules
   - python-pynitrokey
   - opensc

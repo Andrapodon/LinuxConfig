@@ -34,8 +34,16 @@
         + (aur_packages_peripherals if features.peripherals else [])
       }}
 
-- name: Install enabled AUR packages via yay
+- name: Check whether all enabled AUR packages are already installed
+  ansible.builtin.command:
+    cmd: "pacman -Q {{ enabled_aur_packages | join(' ') }}"
+  register: aur_installed_check
+  failed_when: false
+  changed_when: false
   when: enabled_aur_packages | length > 0
+
+- name: Install enabled AUR packages via yay
+  when: enabled_aur_packages | length > 0 and (aur_installed_check.rc | default(1)) != 0
   block:
     - name: Temporarily allow target_user to run pacman without password during AUR install
       ansible.builtin.copy:
@@ -104,6 +112,22 @@
     insertafter: '^session\s+include\s+'
     line: '-session   optional     pam_gnome_keyring.so auto_start'
   when: ly_pam_file.stat.exists
+
+- name: Check if hardware FIDO2 /etc/u2f_keys file is enrolled
+  ansible.builtin.stat:
+    path: /etc/u2f_keys
+  register: u2f_keys_file
+
+- name: Enable Nitrokey/FIDO2 pam_u2f (sufficient, password fallback) for sudo and swaylock
+  ansible.builtin.lineinfile:
+    path: "/etc/pam.d/{{ item }}"
+    regexp: '^auth\s+sufficient\s+pam_u2f\.so'
+    insertbefore: '^auth\s+include\s+'
+    line: 'auth       sufficient   pam_u2f.so authfile=/etc/u2f_keys cue'
+  loop:
+    - sudo
+    - swaylock
+  when: u2f_keys_file.stat.exists
 
 - name: Check if /etc/ly/config.ini exists
   ansible.builtin.stat:

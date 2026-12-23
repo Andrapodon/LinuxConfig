@@ -24,6 +24,12 @@ exec --no-startup-id autotiling &
 exec --no-startup-id swaync &
 exec --no-startup-id udiskie -t &
 
+# Auto-lock & display power management (locks before deep sleep and after 5m idle)
+exec swayidle -w \
+    timeout 300 'swaylock -f -c 0c1b22' \
+    timeout 600 'swaymsg "output * power off"' resume 'swaymsg "output * power on"' \
+    before-sleep 'swaylock -f -c 0c1b22'
+
 # Autostart cliphist to store text and images
 exec wl-paste --type text --watch cliphist store
 exec wl-paste --type image --watch cliphist store
@@ -103,6 +109,9 @@ bindsym $mod+Shift+w exec systemctl --user is-active --quiet workspace.target &&
 
     # Kill focused window
     bindsym $mod+Shift+q kill
+
+    # Lock screen manually
+    bindsym $mod+Escape exec swaylock -f -c 0c1b22
 
     # Start your launcher
     bindsym --release Super_L exec pkill -x fuzzel || $menu

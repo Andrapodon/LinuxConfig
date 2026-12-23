@@ -54,7 +54,13 @@
   become_user: "{{ target_user }}"
   loop: "{{ stow_packages }}"
   register: stow_results
-  changed_when: "'LINK:' in stow_results.stderr or 'UNLINK:' in stow_results.stderr"
+  changed_when: >-
+    (
+      (stow_results.stderr_lines | select('match', '^LINK:') | reject('search', '\(reverts previous action\)') | list | length) > 0
+    ) or (
+      (stow_results.stderr_lines | select('match', '^UNLINK:') | list | length)
+      > (stow_results.stderr_lines | select('match', '^LINK:') | select('search', '\(reverts previous action\)') | list | length)
+    )
 
 - name: Check if Neovim configuration (config.nvim) is already cloned
   ansible.builtin.stat:

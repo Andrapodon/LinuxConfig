@@ -113,11 +113,14 @@ fetch_note() {
 
     local raw=""
     if ! raw="$("${cmd_args[@]}" 2>/dev/null)"; then
-        if [ "$required" -eq 1 ]; then
+        if [ -n "$FOLDER" ] && raw="$(rbw get --raw "$entry" 2>/dev/null)"; then
+            :
+        elif [ "$required" -eq 1 ]; then
             echo "[!] Required Vaultwarden note not found: ${FOLDER:+$FOLDER/}$entry" >&2
             return 1
+        else
+            return 1
         fi
-        return 1
     fi
 
     local notes=""

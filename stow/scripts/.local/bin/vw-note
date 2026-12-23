@@ -1,0 +1,247 @@
+#!/usr/bin/env python3
+"""Scoped Vaultwarden Secure Note helper for an isolated agent bot account.
+
+Uses BITWARDENCLI_APPDATA_DIR=~/.config/bw-agent so it never touches your
+personal rbw session or ~/.config/Bitwarden CLI vault.
+
+Commands:
+  vw-note init               Configure server, API key, and bot password
+  vw-note status             Show isolated bw status
+  vw-note list               List accessible item id/name/collectionIds (no notes)
+  vw-note get <name> <dest>  Write exact Secure Note to /dev/shm/<...> (mode 0600)
+  vw-note set <name> <src>   Validate (YAML if .yml/.yaml) & update Secure Note
+"""
+
+from __future__ import annotations
+
+import base64
+import getpass
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+from typing import Dict, List, Optional
+
+AGENT_DIR = Path.home() / ".config" / "bw-agent"
+CREDS_FILE = AGENT_DIR / "creds.json"
+DEFAULT_SERVER = "https://vault.hamartia.cloud"
+SHM_ROOT = Path("/dev/shm")
+
+
+def ensure_agent_dir() -> None:
+    AGENT_DIR.mkdir(parents=True, exist_ok=True)
+    os.chmod(AGENT_DIR, 0o700)
+
+
+def base_env(extra: Optional[Dict[str, str]] = None) -> Dict[str, str]:
+    env = dict(os.environ)
+    env["BITWARDENCLI_APPDATA_DIR"] = str(AGENT_DIR)
+    env.pop("BW_SESSION", None)
+    if extra:
+        env.update(extra)
+    return env
+
+
+def bw_call(args: List[str], env: Dict[str, str], input_bytes: Optional[bytes] = None) -> bytes:
+    proc = subprocess.run(
+        ["bw"] + args,
+        input=input_bytes,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    if proc.returncode != 0:
+        err = proc.stderr.decode("utf-8", errors="replace").strip()
+        raise RuntimeError(f"bw {' '.join(args[:2])} failed (rc={proc.returncode}): {err[:200]}")
+    return proc.stdout
+
+
+def load_creds() -> Dict[str, str]:
+    if not CREDS_FILE.is_file():
+        raise SystemExit(f"Not initialized: missing {CREDS_FILE}. Run `vw-note init` first.")
+    mode = CREDS_FILE.stat().st_mode & 0o777
+    if mode & 0o077:
+        os.chmod(CREDS_FILE, 0o600)
+    return json.loads(CREDS_FILE.read_text(encoding="utf-8"))
+
+
+def unlock_agent_env() -> Dict[str, str]:
+    creds = load_creds()
+    pw_env = base_env({"BW_AGENT_PW": creds["password"]})
+    session = bw_call(["unlock", "--passwordenv", "BW_AGENT_PW", "--raw"], pw_env).decode("utf-8").strip()
+    if not session:
+        raise RuntimeError("bw unlock returned empty session")
+    return base_env({"BW_SESSION": session})
+
+
+def lock_agent() -> None:
+    subprocess.run(
+        ["bw", "lock"],
+        env=base_env(),
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def find_unique_item(items: List[dict], name: str) -> dict:
+    matches = [it for it in items if it.get("name") == name]
+    if not matches:
+        raise SystemExit(f"No accessible item named {name!r}")
+    if len(matches) > 1:
+        ids = ", ".join(it.get("id", "?") for it in matches)
+        raise SystemExit(f"Multiple accessible items named {name!r}: {ids}")
+    return matches[0]
+
+
+def cmd_init() -> int:
+    ensure_agent_dir()
+    server = input(f"Vaultwarden URL [{DEFAULT_SERVER}]: ").strip() or DEFAULT_SERVER
+    client_id = getpass.getpass("Bot BW_CLIENTID (hidden): ").strip()
+    client_secret = getpass.getpass("Bot BW_CLIENTSECRET (hidden): ").strip()
+    password = getpass.getpass("Bot Master Password (hidden): ")
+    if not client_id or not client_secret or not password:
+        raise SystemExit("All credentials are required.")
+
+    env_cfg = base_env()
+    subprocess.run(["bw", "logout"], env=env_cfg, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    bw_call(["config", "server", server], env_cfg)
+
+    login_env = base_env(
+        {
+            "BW_CLIENTID": client_id,
+            "BW_CLIENTSECRET": client_secret,
+        }
+    )
+    bw_call(["login", "--apikey"], login_env)
+
+    creds = {
+        "server": server,
+        "client_id": client_id,
+        "client_secret": client_secret,
+        "password": password,
+    }
+    CREDS_FILE.write_text(json.dumps(creds, indent=2) + "\n", encoding="utf-8")
+    os.chmod(CREDS_FILE, 0o600)
+
+    try:
+        sess_env = unlock_agent_env()
+        bw_call(["sync"], sess_env)
+        items = json.loads(bw_call(["list", "items"], sess_env).decode("utf-8"))
+        print(f"Initialized isolated agent vault at {AGENT_DIR} ({len(items)} accessible item(s)):")
+        for it in items:
+            print(f"  - {it.get('id')}  {it.get('name')}  collections={it.get('collectionIds') or []}")
+    finally:
+        lock_agent()
+    return 0
+
+
+def cmd_status() -> int:
+    ensure_agent_dir()
+    out = bw_call(["status"], base_env()).decode("utf-8").strip()
+    print(out)
+    return 0
+
+
+def cmd_list() -> int:
+    try:
+        sess_env = unlock_agent_env()
+        bw_call(["sync"], sess_env)
+        items = json.loads(bw_call(["list", "items"], sess_env).decode("utf-8"))
+        out = [
+            {
+                "id": it.get("id"),
+                "name": it.get("name"),
+                "type": it.get("type"),
+                "collectionIds": it.get("collectionIds") or [],
+            }
+            for it in items
+        ]
+        print(json.dumps(out, indent=2))
+    finally:
+        lock_agent()
+    return 0
+
+
+def cmd_get(name: str, dest_str: str) -> int:
+    dest = Path(dest_str).resolve()
+    try:
+        dest.relative_to(SHM_ROOT)
+    except ValueError:
+        raise SystemExit(f"Refusing to write secret outside /dev/shm/: {dest}")
+
+    try:
+        sess_env = unlock_agent_env()
+        bw_call(["sync"], sess_env)
+        items = json.loads(bw_call(["list", "items"], sess_env).decode("utf-8"))
+        item = find_unique_item(items, name)
+        if item.get("type") != 2:
+            raise SystemExit(f"Item {name!r} is not a Secure Note (type={item.get('type')})")
+        notes = item.get("notes") or ""
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(dest, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        try:
+            os.write(fd, notes.encode("utf-8"))
+        finally:
+            os.close(fd)
+        os.chmod(dest, 0o600)
+        print(f"Wrote {name!r} ({len(notes.encode('utf-8'))} bytes) to {dest} (mode 0600)")
+    finally:
+        lock_agent()
+    return 0
+
+
+def cmd_set(name: str, src_str: str) -> int:
+    src = Path(src_str)
+    if not src.is_file():
+        raise SystemExit(f"Source file not found: {src}")
+    new_notes = src.read_text(encoding="utf-8")
+
+    if name.lower().endswith((".yml", ".yaml")):
+        import yaml
+
+        parsed = yaml.safe_load(new_notes)
+        if parsed is not None and not isinstance(parsed, dict):
+            raise SystemExit(f"Refusing invalid YAML note {name!r}: top-level must be a mapping")
+
+    try:
+        sess_env = unlock_agent_env()
+        bw_call(["sync"], sess_env)
+        items = json.loads(bw_call(["list", "items"], sess_env).decode("utf-8"))
+        item = find_unique_item(items, name)
+        if item.get("type") != 2:
+            raise SystemExit(f"Item {name!r} is not a Secure Note (type={item.get('type')})")
+        item["notes"] = new_notes
+        payload = base64.b64encode(json.dumps(item).encode("utf-8"))
+        bw_call(["edit", "item", item["id"]], sess_env, input_bytes=payload)
+        bw_call(["sync"], sess_env)
+        verified = json.loads(bw_call(["get", "item", item["id"]], sess_env).decode("utf-8"))
+        if (verified.get("notes") or "") != new_notes:
+            raise RuntimeError("Post-edit verification mismatch")
+        print(f"Updated and verified {name!r} ({item['id']}, {len(new_notes.encode('utf-8'))} bytes)")
+    finally:
+        lock_agent()
+    return 0
+
+
+def main(argv: List[str]) -> int:
+    if len(argv) < 2 or argv[1] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0
+    sub = argv[1]
+    if sub == "init":
+        return cmd_init()
+    if sub == "status":
+        return cmd_status()
+    if sub == "list":
+        return cmd_list()
+    if sub == "get" and len(argv) == 4:
+        return cmd_get(argv[2], argv[3])
+    if sub == "set" and len(argv) == 4:
+        return cmd_set(argv[2], argv[3])
+    print(__doc__.strip(), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# bw-unlock — Unlock Bitwarden CLI (bw) via Nitrokey 3 hmac-secret or fallback
+#
+# Usage:
+#   eval "$(bw-unlock)"     Export BW_SESSION into the current shell
+#   bw-unlock --shm         Write BW_SESSION to /dev/shm/bw.session (mode 0600)
+# ==============================================================================
+set -euo pipefail
+umask 077
+
+MODE="stdout"
+if [ "${1:-}" = "--shm" ]; then
+    MODE="shm"
+elif [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
+    sed -n '2,8p' "${BASH_SOURCE[0]}"
+    exit 0
+elif [ $# -gt 0 ]; then
+    echo "Usage: bw-unlock [--shm]" >&2
+    exit 2
+fi
+
+NK_VAULT="${HOME}/.local/bin/nitrokey-vault"
+NK_BLOB="${HOME}/.config/nitrokey-vault/vaultwarden.json"
+SHM_FILE="/dev/shm/bw.session"
+
+session=""
+if [ -x "$NK_VAULT" ] && [ -f "$NK_BLOB" ] && command -v fido2-token >/dev/null 2>&1 \
+    && fido2-token -L 2>/dev/null | grep -q .; then
+    TTY_ARGS=()
+    if [ -r /dev/tty ] && [ -w /dev/tty ]; then
+        TTY_ARGS=(--tty /dev/tty)
+    fi
+    if BW_NK_PW="$("$NK_VAULT" get "${TTY_ARGS[@]}")"; then
+        export BW_NK_PW
+        session="$(bw unlock --passwordenv BW_NK_PW --raw)"
+        unset BW_NK_PW
+    else
+        unset BW_NK_PW || true
+        echo "[i] Nitrokey unlock skipped; falling back to master password..." >&2
+    fi
+fi
+
+if [ -z "$session" ]; then
+    session="$(bw unlock --raw)"
+fi
+
+if [ -z "$session" ]; then
+    echo "[!] Failed to unlock Bitwarden CLI." >&2
+    exit 1
+fi
+
+if [ "$MODE" = "shm" ]; then
+    install -m 600 /dev/null "$SHM_FILE"
+    printf '%s\n' "$session" > "$SHM_FILE"
+    unset session
+    echo "BW_SESSION stored in ${SHM_FILE} (mode 0600, RAM-only)."
+else
+    # Single-quote safely for eval
+    escaped="${session//\'/\'\\\'\'}"
+    unset session
+    printf "export BW_SESSION='%s'\n" "$escaped"
+fi

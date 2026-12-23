@@ -17,6 +17,8 @@
     - .config/systemd
     - .config/systemd/user
     - .config/systemd/user/default.target.wants
+    - .config/systemd/user/sockets.target.wants
+    - .config/systemd/user/timers.target.wants
     - .config/systemd/user/workspace.target.wants
     - .config/waybar
     - .config/waybar/scripts
@@ -54,6 +56,11 @@
   register: stow_results
   changed_when: "'LINK:' in stow_results.stderr or 'UNLINK:' in stow_results.stderr"
 
+- name: Check if Neovim configuration (config.nvim) is already cloned
+  ansible.builtin.stat:
+    path: "/home/{{ target_user }}/.config/nvim/.git"
+  register: nvim_repo_stat
+
 - name: Clone Neovim configuration (config.nvim) if absent
   ansible.builtin.git:
     repo: "{{ nvim_repo_url }}"
@@ -62,6 +69,7 @@
     update: false
   become: true
   become_user: "{{ target_user }}"
+  when: not nvim_repo_stat.stat.exists
 
 - name: Enable JabRef user service inside workspace.target
   ansible.builtin.file:
@@ -70,4 +78,35 @@
     state: link
     owner: "{{ target_user }}"
     group: "{{ target_user }}"
+    follow: false
+    force: true
+
+- name: Enable notes-sync timer in user timers.target
+  ansible.builtin.file:
+    src: "/home/{{ target_user }}/.config/systemd/user/notes-sync.timer"
+    dest: "/home/{{ target_user }}/.config/systemd/user/timers.target.wants/notes-sync.timer"
+    state: link
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+    follow: false
+    force: true
+
+- name: Enable gnome-keyring-daemon socket in user sockets.target
+  ansible.builtin.file:
+    src: /usr/lib/systemd/user/gnome-keyring-daemon.socket
+    dest: "/home/{{ target_user }}/.config/systemd/user/sockets.target.wants/gnome-keyring-daemon.socket"
+    state: link
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+    follow: false
+    force: true
+
+- name: Enable gnome-keyring-daemon service in user default.target
+  ansible.builtin.file:
+    src: /usr/lib/systemd/user/gnome-keyring-daemon.service
+    dest: "/home/{{ target_user }}/.config/systemd/user/default.target.wants/gnome-keyring-daemon.service"
+    state: link
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+    follow: false
     force: true

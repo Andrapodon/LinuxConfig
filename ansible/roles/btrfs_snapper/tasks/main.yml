@@ -15,6 +15,31 @@
     state: present
   when: enable_grub_theme | default(false)
 
+- name: Check if /.snapshots is already mounted
+  ansible.builtin.command: mountpoint -q /.snapshots
+  register: snapshots_mountpoint
+  failed_when: false
+  changed_when: false
+
+- name: Ensure @snapshots subvolume is mounted at /.snapshots when root is Btrfs
+  when: snapshots_mountpoint.rc != 0
+  block:
+    - name: Detect root filesystem type and UUID
+      ansible.builtin.command: findmnt -no FSTYPE,UUID /
+      register: root_fs_info
+      changed_when: false
+
+    - name: Mount @snapshots subvolume at /.snapshots via /etc/fstab
+      ansible.posix.mount:
+        path: /.snapshots
+        src: "UUID={{ (root_fs_info.stdout.split())[1] }}"
+        fstype: btrfs
+        opts: rw,noatime,compress=zstd:1,ssd,discard=async,space_cache=v2,subvol=/@snapshots
+        state: mounted
+      when:
+        - root_fs_info.stdout.split() | length >= 2
+        - (root_fs_info.stdout.split())[0] == 'btrfs'
+
 - name: Check existing Snapper configs
   ansible.builtin.stat:
     path: "/etc/snapper/configs/{{ item }}"

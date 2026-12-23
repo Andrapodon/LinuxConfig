@@ -21,5 +21,6 @@
     state: link
     owner: "{{ target_user }}"
     group: "{{ target_user }}"
+    follow: false
     force: true
   when: seadrive.enable_autostart | default(true)

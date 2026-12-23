@@ -75,20 +75,34 @@
     path: /etc/pam.d/ly
   register: ly_pam_file
 
+- name: Remove legacy non-dashed pam_gnome_keyring auth duplicate in /etc/pam.d/ly
+  ansible.builtin.lineinfile:
+    path: /etc/pam.d/ly
+    regexp: '^auth\s+optional\s+pam_gnome_keyring\.so\s*$'
+    state: absent
+  when: ly_pam_file.stat.exists
+
+- name: Remove legacy non-dashed pam_gnome_keyring session duplicate in /etc/pam.d/ly
+  ansible.builtin.lineinfile:
+    path: /etc/pam.d/ly
+    regexp: '^session\s+optional\s+pam_gnome_keyring\.so\s+auto_start\s*$'
+    state: absent
+  when: ly_pam_file.stat.exists
+
 - name: Auto-unlock gnome-keyring via PAM auth in /etc/pam.d/ly
   ansible.builtin.lineinfile:
     path: /etc/pam.d/ly
-    regexp: '^auth\s+optional\s+pam_gnome_keyring\.so'
+    regexp: '^-auth\s+optional\s+pam_gnome_keyring\.so'
     insertafter: '^auth\s+include\s+'
-    line: 'auth       optional     pam_gnome_keyring.so'
+    line: '-auth      optional     pam_gnome_keyring.so'
   when: ly_pam_file.stat.exists
 
 - name: Auto-start gnome-keyring via PAM session in /etc/pam.d/ly
   ansible.builtin.lineinfile:
     path: /etc/pam.d/ly
-    regexp: '^session\s+optional\s+pam_gnome_keyring\.so'
+    regexp: '^-session\s+optional\s+pam_gnome_keyring\.so'
     insertafter: '^session\s+include\s+'
-    line: 'session    optional     pam_gnome_keyring.so auto_start'
+    line: '-session   optional     pam_gnome_keyring.so auto_start'
   when: ly_pam_file.stat.exists
 
 - name: Check if /etc/ly/config.ini exists

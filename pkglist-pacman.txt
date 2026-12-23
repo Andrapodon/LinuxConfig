@@ -18,6 +18,7 @@ calibre
 ccid
 chafa
 cliphist
+cpupower
 cups
 distrobox
 docker
@@ -58,6 +59,7 @@ kicad-library-3d
 klavaro
 lib32-gamemode
 lib32-mangohud
+lib32-vulkan-intel
 libfido2
 libpulse
 libreoffice-still
@@ -108,6 +110,7 @@ pipewire-pulse
 playerctl
 polkit-gnome
 poppler
+powertop
 python
 python-pillow
 python-pipx
@@ -148,6 +151,7 @@ texlive-latexextra
 texlive-latexrecommended
 texlive-luatex
 texstudio
+throttled
 tinymist
 tlp
 tmux
@@ -162,6 +166,7 @@ ufw
 vdirsyncer
 vlc
 vulkan-intel
+vulkan-tools
 waybar
 wev
 wget

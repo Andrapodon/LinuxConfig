@@ -189,5 +189,6 @@ yazi
 yt-dlp
 zathura
 zathura-pdf-mupdf
+zbar
 zenity
 zram-generator

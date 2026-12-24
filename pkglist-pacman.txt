@@ -88,6 +88,7 @@ network-manager-applet
 networkmanager
 networkmanager-openconnect
 networkmanager-openvpn
+nheko
 nitrokey-udev-rules
 noto-fonts
 noto-fonts-emoji

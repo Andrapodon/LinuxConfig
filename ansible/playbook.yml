@@ -8,25 +8,28 @@
       ansible.builtin.stat:
         path: "{{ playbook_dir }}/inventory/group_vars/local.yml"
       register: local_vars_file
+      tags: [always]
 
     - name: Load local.yml overrides if present
       ansible.builtin.include_vars:
         file: "{{ playbook_dir }}/inventory/group_vars/local.yml"
       when: local_vars_file.stat.exists
+      tags: [always]
 
     - name: Verify target user account exists
       ansible.builtin.getent:
         database: passwd
         key: "{{ target_user }}"
+      tags: [always]
 
   roles:
-    - aur_support
-    - packages
-    - btrfs_snapper
-    - dotfiles
-    - laptop_system
-    - seadrive
-    - homelab_access
-    - ssh_remote
-    - wireguard_vpn
-    - borgmatic_backups
+    - { role: aur_support, tags: [aur_support] }
+    - { role: packages, tags: [packages] }
+    - { role: btrfs_snapper, tags: [btrfs_snapper] }
+    - { role: dotfiles, tags: [dotfiles] }
+    - { role: laptop_system, tags: [laptop_system] }
+    - { role: seadrive, tags: [seadrive] }
+    - { role: homelab_access, tags: [homelab_access] }
+    - { role: ssh_remote, tags: [ssh_remote] }
+    - { role: wireguard_vpn, tags: [wireguard_vpn] }
+    - { role: borgmatic_backups, tags: [borgmatic_backups] }

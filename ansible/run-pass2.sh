@@ -188,5 +188,15 @@ out_path.write_text(yaml.safe_dump(merged, sort_keys=False), encoding="utf-8")
 os.chmod(out_path, 0o600)
 PYEOF
 
+# Pre-create ansible.log as target user so running ansible-playbook via sudo
+# keeps user ownership, and authenticate sudo once up front so pam_u2f on
+# /etc/pam.d/sudo does not block per-task become prompts.
+touch "$SCRIPT_DIR/ansible.log"
+
 echo "[*] Running ansible-playbook playbook.yml with RAM-merged Vaultwarden vars..."
-ansible-playbook playbook.yml -e "@$MERGED_FILE" "${EXTRA_ARGS[@]}"
+if [ "$(id -u)" -eq 0 ]; then
+    ANSIBLE_BECOME_ASK_PASS=False ansible-playbook playbook.yml -e "@$MERGED_FILE" "${EXTRA_ARGS[@]}"
+else
+    echo "[*] Authenticating once via sudo (touch Nitrokey or enter password)..."
+    sudo env ANSIBLE_BECOME_ASK_PASS=False ansible-playbook playbook.yml -e "@$MERGED_FILE" "${EXTRA_ARGS[@]}"
+fi

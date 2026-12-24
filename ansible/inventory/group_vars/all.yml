@@ -156,7 +156,8 @@ pacman_packages_core:
   - xournalpp
   - zathura
   - zathura-pdf-mupdf
-  - fractal
+  - nheko
+  - signal-desktop
   - baresip
   - mpv
   - vlc

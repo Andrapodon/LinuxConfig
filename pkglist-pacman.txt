@@ -124,6 +124,7 @@ rsync
 rust
 sane-airscan
 scribus
+signal-desktop
 slurp
 snap-pac
 snapper

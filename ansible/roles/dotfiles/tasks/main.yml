@@ -22,7 +22,6 @@
     - .config/systemd/user/workspace.target.wants
     - .config/waybar
     - .config/waybar/scripts
-    - .config/workstyle
     - .local
     - .local/bin
     - .local/share

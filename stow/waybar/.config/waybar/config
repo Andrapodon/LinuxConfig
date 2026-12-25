@@ -3,25 +3,60 @@
     "position": "top", // Waybar at the bottom of your screen
     "height": 22, // Waybar height
     // Choose the order of the modules
-    "modules-left": ["sway/workspaces", "custom/spotify"],
+    "modules-left": ["sway/workspaces", "sway/mode", "custom/spotify"],
     "modules-center": [],
-    "modules-right": ["custom/scroll-speed", "tray", "pulseaudio", "network", "bluetooth", "battery", "clock"],
+    "modules-right": ["custom/scroll-speed", "cpu", "memory", "custom/tailscale", "tray", "pulseaudio", "network", "bluetooth", "battery", "clock"],
     "sway/workspaces": {
         "disable-scroll": true,
         "all-outputs": false,
-        "format": "{name} {windows}",
-        "window-format": "{icon}",
+        "format": "{index}: {windows}",
+        "format-window-separator": " ",
         "window-rewrite-default": "",
         "window-rewrite": {
-            "alacritty": "",
-            "firefox": "",
-            "chromium": "",
-            "spotify": "",
-            "discord": "",
-            "code": "",
-            "nautilus": "",
-            "yazi": ""
+            "class<.*[Ff]irefox.*> title<.*[Gg]it[Hh]ub.*>": "",
+            "class<.*[Ff]irefox.*> title<.*[Pp]rivate [Bb]rowsing.*>": "",
+            "class<.*[Ff]irefox.*>": "",
+            "class<.*[Cc]hromium.*|.*[Cc]hrome.*>": "",
+            "class<[Aa]lacritty> title<.*nvim.*>": "",
+            "class<[Aa]lacritty> title<.*yazi.*>": "",
+            "class<[Aa]lacritty>": "",
+            "class<.*[Nn]heko.*>": "󰭹",
+            "class<.*[Ss]ignal.*>": "󰍡",
+            "class<.*[Zz]athura.*>": "",
+            "class<.*[Ss]potify.*>": "",
+            "class<.*[Dd]iscord.*>": "",
+            "class<.*[Cc]ode.*|.*[Cc]odium.*|.*[Aa]ntigravity.*>": "",
+            "class<.*[Nn]autilus.*|.*[Tt]hunar.*|.*[Pp][Cc][Mm]an[Ff][Mm].*>": "",
+            "class<[Ll]ibre[Oo]ffice-[Cc]alc>": "",
+            "class<[Ll]ibre[Oo]ffice-[Ww]riter>": "",
+            "class<[Ll]ibre[Oo]ffice.*>": "",
+            "class<mpv>": "",
+            "class<gthumb|swayimg>": "",
+            "class<.*[Jj]ab[Rr]ef.*>": "",
+            "class<.*[Jj]oplin.*>": "",
+            "class<nitrokey-pin>": "󰌆",
+            "title<.*\\.pdf.*>": "",
+            "title<.*nvim.*>": ""
         }
+    },
+    "sway/mode": {
+        "format": "<span style=\"italic\">{}</span>"
+    },
+    "cpu": {
+        "interval": 5,
+        "format": "{usage}% ",
+        "on-click": "alacritty -e htop"
+    },
+    "memory": {
+        "interval": 5,
+        "format": "{percentage}% ",
+        "tooltip-format": "{used:0.1f}G / {total:0.1f}G ({percentage}%)",
+        "on-click": "alacritty -e htop"
+    },
+    "custom/tailscale": {
+        "return-type": "json",
+        "interval": 15,
+        "exec": "$HOME/.config/waybar/scripts/tailscale-status.sh"
     },
     "tray": {
         "spacing": 10
@@ -94,6 +129,7 @@
     "custom/scroll-speed": {
         "format": "󰏫 {}",
         "return-type": "json",
+        "exec-if": "test -f /etc/trackpoint-scroller.conf",
         "exec": "$HOME/.config/waybar/scripts/scroll-speed.sh get",
         "on-scroll-up": "$HOME/.config/waybar/scripts/scroll-speed.sh up",
         "on-scroll-down": "$HOME/.config/waybar/scripts/scroll-speed.sh down",

@@ -18,8 +18,6 @@ set $term alacritty
 # Your preferred application launcher
 
 # Removed clipman in favor of cliphist
-exec_always --no-startup-id workstyle &> /tmp/workstyle.log
-
 exec --no-startup-id autotiling &
 exec --no-startup-id swaync &
 exec --no-startup-id udiskie -t &

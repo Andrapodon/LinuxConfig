@@ -59,7 +59,6 @@ stow_packages:
   - sway
   - systemd
   - waybar
-  - workstyle
 
 # Curated official pacman package groups
 pacman_packages_core:
@@ -253,7 +252,6 @@ pacman_packages_intel_gpu:
 
 # Curated AUR package groups (installed via yay)
 aur_packages_core:
-  - workstyle-git
   - avizo
   - swayhide
   - jabref-bin

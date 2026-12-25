@@ -38,7 +38,7 @@ window#waybar {
     border-bottom: 3px solid white;
 }
 
-#clock, #battery, #cpu, #memory, #network, #pulseaudio, #custom-spotify, #tray, #mode, #bluetooth, #custom-scroll-speed {
+#clock, #battery, #cpu, #memory, #network, #pulseaudio, #custom-spotify, #custom-tailscale, #tray, #mode, #bluetooth, #custom-scroll-speed {
     padding: 0 3px;
     margin: 0 2px;
 }
@@ -99,6 +99,14 @@ window#waybar {
 
 #custom-spotify {
     color: rgb(33, 222, 180);
+}
+
+#custom-tailscale.connected {
+    color: #E2FFF6;
+}
+
+#custom-tailscale.disconnected {
+    color: #f53c3c;
 }
 
 #tray {

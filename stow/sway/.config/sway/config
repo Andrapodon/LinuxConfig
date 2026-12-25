@@ -70,7 +70,7 @@ input * {
 
 # Volume- and Brightnesscontrol
 
-exec swayosd-server
+exec_always --no-startup-id sh -c 'pgrep -x swayosd-server >/dev/null || exec swayosd-server'
 
 bindsym --locked XF86AudioRaiseVolume exec swayosd-client --output-volume raise
 bindsym --locked XF86AudioLowerVolume exec swayosd-client --output-volume lower

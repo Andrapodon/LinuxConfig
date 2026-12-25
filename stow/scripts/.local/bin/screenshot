@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+mode="${1:-region}"
+case "$mode" in
+    region)
+        geom="$(slurp)" || exit 0
+        [ -n "$geom" ] || exit 0
+        grim -g "$geom" - | wl-copy
+        notify-send -t 2000 "Screenshot" "Region copied to clipboard"
+        ;;
+    annotate)
+        geom="$(slurp)" || exit 0
+        [ -n "$geom" ] || exit 0
+        grim -g "$geom" - | swappy -f -
+        ;;
+    full)
+        dir="$HOME/Pictures/Screenshots"
+        mkdir -p "$dir"
+        file="$dir/screenshot-$(date +%Y-%m-%d_%H-%M-%S).png"
+        grim "$file"
+        wl-copy < "$file"
+        notify-send -t 2500 "Screenshot saved" "$file"
+        ;;
+    *)
+        echo "Usage: screenshot [region|annotate|full]" >&2
+        exit 2
+        ;;
+esac

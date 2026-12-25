@@ -7,7 +7,8 @@
 }
 
 window#waybar {
-    background: transparent;
+    background: rgba(0, 0, 0, 0.55);
+    border-bottom: 1px solid #222222;
     color: white;
 }
 
@@ -38,7 +39,7 @@ window#waybar {
     border-bottom: 3px solid white;
 }
 
-#clock, #battery, #cpu, #memory, #network, #pulseaudio, #custom-spotify, #custom-tailscale, #tray, #mode, #bluetooth, #custom-scroll-speed {
+#clock, #battery, #cpu, #memory, #network, #pulseaudio, #custom-spotify, #custom-tailscale, #custom-wlsunset, #custom-notification, #idle_inhibitor, #scratchpad, #tray, #mode, #bluetooth, #custom-scroll-speed {
     padding: 0 3px;
     margin: 0 2px;
 }
@@ -107,6 +108,30 @@ window#waybar {
 
 #custom-tailscale.disconnected {
     color: #f53c3c;
+}
+
+#idle_inhibitor.activated {
+    color: #ffcc66;
+}
+
+#idle_inhibitor.deactivated {
+    color: #888888;
+}
+
+#custom-wlsunset.active {
+    color: #ffcc66;
+}
+
+#custom-wlsunset.inactive {
+    color: #888888;
+}
+
+#scratchpad {
+    color: #CAFDED;
+}
+
+#custom-notification {
+    padding: 0 6px 0 4px;
 }
 
 #tray {

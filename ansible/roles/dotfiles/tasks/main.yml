@@ -12,6 +12,7 @@
     - .config/foot
     - .config/fuzzel
     - .config/htop
+    - .config/kanshi
     - .config/nano
     - .config/solaar
     - .config/sway

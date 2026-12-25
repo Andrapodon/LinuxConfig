@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+choice="$(printf '%s\n' \
+    '󰌾 Lock' \
+    '󰤄 Suspend' \
+    '󰍃 Logout (Sway)' \
+    '󰜉 Reboot' \
+    '󰐥 Shutdown' \
+    | fuzzel -d --prompt 'Power: ' --lines 5 --width 24 || true)"
+
+case "$choice" in
+    '󰌾 Lock') exec swaylock -f -c 0c1b22 ;;
+    '󰤄 Suspend') exec systemctl suspend ;;
+    '󰍃 Logout (Sway)') exec swaymsg exit ;;
+    '󰜉 Reboot') exec systemctl reboot ;;
+    '󰐥 Shutdown') exec systemctl poweroff ;;
+    *) exit 0 ;;
+esac

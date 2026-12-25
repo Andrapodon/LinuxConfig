@@ -1,0 +1,13 @@
+profile laptop-only {
+    output eDP-1 enable mode 1920x1080 position 0,0
+}
+
+profile dual-hdmi {
+    output eDP-1 enable mode 1920x1080 position 0,0
+    output HDMI-A-1 enable mode 1920x1080 position 1920,0
+}
+
+profile dual-any {
+    output eDP-1 enable mode 1920x1080 position 0,0
+    output * enable position 1920,0
+}

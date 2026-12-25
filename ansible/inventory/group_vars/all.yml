@@ -54,6 +54,7 @@ stow_packages:
   - fuzzel
   - homedir
   - htop
+  - kanshi
   - nano
   - scripts
   - solaar
@@ -70,6 +71,8 @@ pacman_packages_core:
   - swaylock
   - swaync
   - swayosd
+  - wlsunset
+  - kanshi
   - waybar
   - fuzzel
   - alacritty
@@ -255,6 +258,7 @@ pacman_packages_intel_gpu:
 
 # Curated AUR package groups (installed via yay)
 aur_packages_core:
+  - sway-audio-idle-inhibit-git
   - swayhide
   - jabref-bin
   - seadrive-gui

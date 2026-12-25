@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+list_windows() {
+    swaymsg -t get_tree | jq -r '
+      def walk_ws($ws):
+        if (.type == "con" or .type == "floating_con") and .pid != null and .name != null then
+          "[\($ws)] \(.app_id // .window_properties.class // "window") — \(.name) (#\(.id))"
+        else
+          empty
+        end,
+        ((.nodes // [])[] | walk_ws($ws)),
+        ((.floating_nodes // [])[] | walk_ws($ws));
+      .nodes[]
+      | .nodes[]?
+      | select(.type == "workspace")
+      | (if .name == "__i3_scratch" then "scratch" else .name end) as $ws
+      | ((.nodes // [])[], (.floating_nodes // [])[])
+      | walk_ws($ws)
+    '
+}
+
+if [ "${1:-}" = "--list" ]; then
+    list_windows
+    exit 0
+fi
+
+selection="$(list_windows | fuzzel -d --prompt 'Window: ' --width 72 || true)"
+[ -n "$selection" ] || exit 0
+
+con_id="${selection##*(#}"
+con_id="${con_id%)}"
+if [[ "$con_id" =~ ^[0-9]+$ ]]; then
+    exec swaymsg "[con_id=${con_id}] focus"
+fi

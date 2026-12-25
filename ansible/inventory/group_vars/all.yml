@@ -50,6 +50,7 @@ wireless_regdom: "CH"
 # Stow packages under LinuxConfig/stow/
 stow_packages:
   - alacritty
+  - foot
   - fuzzel
   - homedir
   - htop
@@ -68,9 +69,11 @@ pacman_packages_core:
   - swayimg
   - swaylock
   - swaync
+  - swayosd
   - waybar
   - fuzzel
   - alacritty
+  - foot
   - ly
   - autotiling
   - grim
@@ -252,7 +255,6 @@ pacman_packages_intel_gpu:
 
 # Curated AUR package groups (installed via yay)
 aur_packages_core:
-  - avizo
   - swayhide
   - jabref-bin
   - seadrive-gui

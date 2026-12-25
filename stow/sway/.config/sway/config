@@ -14,7 +14,7 @@ set $down j
 set $up k
 set $right l
 # Your preferred terminal emulator
-set $term alacritty
+set $term foot
 # Your preferred application launcher
 
 # Removed clipman in favor of cliphist
@@ -70,14 +70,15 @@ input * {
 
 # Volume- and Brightnesscontrol
 
-exec "avizo-service" &
+exec swayosd-server
 
-bindsym XF86AudioRaiseVolume exec volumectl up
-bindsym XF86AudioLowerVolume exec volumectl down
-bindsym XF86AudioMicMute exec volumectl toggle
-bindsym XF86AudioMute exec volumectl toggle
-bindsym XF86MonBrightnessUp exec brightnessctl set +20
-bindsym XF86MonBrightnessDown exec brightnessctl set 20-
+bindsym --locked XF86AudioRaiseVolume exec swayosd-client --output-volume raise
+bindsym --locked XF86AudioLowerVolume exec swayosd-client --output-volume lower
+bindsym --locked XF86AudioMute exec swayosd-client --output-volume mute-toggle
+bindsym --locked XF86AudioMicMute exec swayosd-client --input-volume mute-toggle
+bindsym --locked XF86MonBrightnessUp exec swayosd-client --brightness raise
+bindsym --locked XF86MonBrightnessDown exec swayosd-client --brightness lower
+bindsym --release Caps_Lock exec swayosd-client --caps-lock
 
 # Screenshot
 
@@ -90,13 +91,13 @@ gaps top 0px
 
 # Applications
 
-bindsym $mod+Shift+y exec $term -e yazi
+bindsym $mod+Shift+y exec $term yazi
 bindsym $mod+Shift+s exec spotify-launcher
 bindsym $mod+Shift+f exec firefox
 bindsym $mod+Shift+n exec joplin
 bindsym $mod+Shift+g exec gamemoderun chromium "https://play.geforcenow.com"
 bindsym $mod+Shift+w exec systemctl --user is-active --quiet workspace.target && systemctl --user stop workspace.target || systemctl --user start workspace.target
-bindsym $mod+Shift+p exec alacritty --class nitrokey-pin --title "Nitrokey Vault Unlock" -e /home/marc/.local/bin/nitrokey-vault-type
+bindsym $mod+Shift+p exec foot --app-id nitrokey-pin --title "Nitrokey Vault Unlock" /home/marc/.local/bin/nitrokey-vault-type
 
 
 

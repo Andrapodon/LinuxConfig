@@ -9,6 +9,7 @@
   loop:
     - .config
     - .config/alacritty
+    - .config/foot
     - .config/fuzzel
     - .config/htop
     - .config/nano

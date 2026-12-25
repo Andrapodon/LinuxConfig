@@ -172,6 +172,12 @@
     enabled: true
     state: started
 
+- name: Enable SwayOSD libinput backend service (CapsLock/brightness/volume OSD)
+  ansible.builtin.systemd:
+    name: swayosd-libinput-backend.service
+    enabled: true
+    state: started
+
 - name: Enable bluetooth service
   ansible.builtin.systemd:
     name: bluetooth.service

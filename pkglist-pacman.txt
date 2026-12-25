@@ -52,6 +52,7 @@ intel-media-driver
 intel-ucode
 jq
 jupyterlab
+kanshi
 khal
 khard
 kicad
@@ -180,6 +181,7 @@ wireless-regdb
 wireplumber
 wl-clip-persist
 wl-clipboard
+wlsunset
 wpa_supplicant
 wtype
 xdg-desktop-portal-gtk

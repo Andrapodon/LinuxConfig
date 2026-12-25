@@ -10,5 +10,4 @@ quarto-cli-bin
 seadrive-gui
 swayhide
 tree-sitter-r
-workstyle-git
 yay-bin

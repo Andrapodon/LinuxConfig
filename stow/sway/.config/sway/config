@@ -104,6 +104,7 @@ bindsym $mod+Shift+n exec joplin
 bindsym $mod+Shift+g exec gamemoderun chromium "https://play.geforcenow.com"
 bindsym $mod+Shift+w exec systemctl --user is-active --quiet workspace.target && systemctl --user stop workspace.target || systemctl --user start workspace.target
 bindsym $mod+Shift+d exec swaync-client -t -sw
+bindsym $mod+Shift+t exec /home/marc/.local/bin/baresip-dial
 bindsym $mod+Shift+p exec /home/marc/.local/bin/foot-launch --app-id nitrokey-pin --title "Nitrokey Vault Unlock" /home/marc/.local/bin/nitrokey-vault-type
 bindsym $mod+Tab exec /home/marc/.local/bin/sway-window-switcher
 

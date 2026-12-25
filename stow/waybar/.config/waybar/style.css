@@ -39,7 +39,7 @@ window#waybar {
     border-bottom: 3px solid white;
 }
 
-#clock, #battery, #cpu, #memory, #network, #pulseaudio, #custom-spotify, #custom-tailscale, #custom-wlsunset, #custom-notification, #idle_inhibitor, #scratchpad, #tray, #mode, #bluetooth, #custom-scroll-speed {
+#clock, #battery, #cpu, #memory, #network, #pulseaudio, #custom-spotify, #custom-tailscale, #custom-wlsunset, #custom-notification, #custom-calendar, #idle_inhibitor, #scratchpad, #tray, #mode, #bluetooth, #custom-scroll-speed {
     padding: 0 3px;
     margin: 0 2px;
 }
@@ -132,6 +132,14 @@ window#waybar {
 
 #custom-notification {
     padding: 0 6px 0 4px;
+}
+
+#custom-calendar.upcoming {
+    color: #E2FFF6;
+}
+
+#custom-calendar.soon {
+    color: #ffcc66;
 }
 
 #tray {

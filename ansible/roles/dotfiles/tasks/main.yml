@@ -13,6 +13,8 @@
     - .config/fuzzel
     - .config/htop
     - .config/kanshi
+    - .config/khal
+    - .config/khard
     - .config/nano
     - .config/solaar
     - .config/sway
@@ -22,12 +24,17 @@
     - .config/systemd/user/sockets.target.wants
     - .config/systemd/user/timers.target.wants
     - .config/systemd/user/workspace.target.wants
+    - .config/vdirsyncer
     - .config/waybar
     - .config/waybar/scripts
     - .local
     - .local/bin
     - .local/share
     - .local/share/applications
+    - .local/share/vdirsyncer
+    - .local/share/vdirsyncer/status
+    - .local/share/vdirsyncer/contacts
+    - .local/share/vdirsyncer/calendars
     - .config/conf_backups/pre-stow
 
 - name: Check potentially conflicting regular files before stowing homedir
@@ -92,6 +99,16 @@
   ansible.builtin.file:
     src: "/home/{{ target_user }}/.config/systemd/user/notes-sync.timer"
     dest: "/home/{{ target_user }}/.config/systemd/user/timers.target.wants/notes-sync.timer"
+    state: link
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+    follow: false
+    force: true
+
+- name: Enable vdirsyncer timer in user timers.target
+  ansible.builtin.file:
+    src: "/home/{{ target_user }}/.config/systemd/user/vdirsyncer.timer"
+    dest: "/home/{{ target_user }}/.config/systemd/user/timers.target.wants/vdirsyncer.timer"
     state: link
     owner: "{{ target_user }}"
     group: "{{ target_user }}"

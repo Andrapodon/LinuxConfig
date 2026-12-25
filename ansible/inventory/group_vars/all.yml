@@ -55,11 +55,14 @@ stow_packages:
   - homedir
   - htop
   - kanshi
+  - khal
+  - khard
   - nano
   - scripts
   - solaar
   - sway
   - systemd
+  - vdirsyncer
   - waybar
 
 # Curated official pacman package groups

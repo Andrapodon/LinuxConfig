@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+BASE="$HOME/.local/share/vdirsyncer"
+mkdir -p "$BASE/status" "$BASE/contacts" "$BASE/calendars"
+
+vdirsyncer sync
+
+# Auto-link ~/.local/share/vdirsyncer/contacts/default to the sole synced
+# collection slug if Stalwart uses a custom name (keeps khard working cleanly).
+if [ ! -e "$BASE/contacts/default" ]; then
+    mapfile -t colls < <(find "$BASE/contacts" -mindepth 1 -maxdepth 1 -type d | sort)
+    if [ "${#colls[@]}" -eq 1 ]; then
+        ln -s "$(basename "${colls[0]}")" "$BASE/contacts/default"
+    fi
+fi
+
+"$HOME/.local/bin/carddav-to-baresip"
+pkill -RTMIN+11 waybar 2>/dev/null || true

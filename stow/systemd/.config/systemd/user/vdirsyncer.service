@@ -1,0 +1,6 @@
+[Unit]
+Description=Sync Stalwart CalDAV/CardDAV and update baresip contacts
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/dav-sync

@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SIP_DOMAIN="comms.tail.andrapodon.ch"
+CONTACTS_FILE="$HOME/.baresip/contacts"
+
+list_contacts() {
+    [ -r "$CONTACTS_FILE" ] || return 0
+    python3 - "$CONTACTS_FILE" <<'PYEOF'
+from pathlib import Path
+import re
+import sys
+
+pat = re.compile(r'^\s*"([^"]+)"\s*<(sip:[^>]+)>')
+ignore_domains = ("iptel.org", "example.com", "user@domain")
+
+for line in Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace").splitlines():
+    s = line.strip()
+    if not s or s.startswith("#"):
+        continue
+    m = pat.match(s)
+    if not m:
+        continue
+    name, uri = m.group(1), m.group(2)
+    if any(d in uri for d in ignore_domains):
+        continue
+    print(f"{name} — {uri}")
+PYEOF
+}
+
+selection="$(list_contacts | fuzzel -d --prompt 'Dial: ' --width 64 || true)"
+[ -n "$selection" ] || exit 0
+
+if [[ "$selection" == *" — sip:"* ]]; then
+    uri="${selection##* — }"
+elif [[ "$selection" == sip:* ]]; then
+    uri="$selection"
+else
+    num="$(printf '%s' "$selection" | tr -cd '0-9+')"
+    [ -n "$num" ] || exit 0
+    if [[ "$num" == 00* ]]; then
+        num="+${num#00}"
+    fi
+    uri="sip:${num}@${SIP_DOMAIN}"
+fi
+
+if busctl --user status com.github.Baresip >/dev/null 2>&1; then
+    busctl --user call com.github.Baresip /baresip com.github.Baresip invoke ss dial "$uri" >/dev/null
+    notify-send -t 2500 "baresip" "Dialing $uri"
+else
+    exec "$HOME/.local/bin/foot-launch" --title "baresip" baresip -e "/dial $uri"
+fi

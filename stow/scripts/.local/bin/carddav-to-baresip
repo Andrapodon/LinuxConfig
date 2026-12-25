@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Generate managed CardDAV contact entries inside ~/.baresip/contacts."""
+import argparse
+import os
+from pathlib import Path
+import re
+import tempfile
+import vobject
+
+SIP_DOMAIN = "comms.tail.andrapodon.ch"
+BEGIN_MARKER = "# BEGIN CARDDAV MANAGED CONTACTS"
+END_MARKER = "# END CARDDAV MANAGED CONTACTS"
+
+
+def normalize_phone(raw: str) -> str:
+    cleaned = re.sub(r"[^\d+]", "", raw.strip())
+    if cleaned.startswith("00"):
+        cleaned = "+" + cleaned[2:]
+    return cleaned
+
+
+def phone_label(tel) -> str:
+    types = tel.params.get("TYPE", [])
+    if isinstance(types, str):
+        types = [types]
+    lowered = {t.lower() for t in types}
+    for key in ("cell", "mobile", "work", "home"):
+        if key in lowered:
+            return "cell" if key == "mobile" else key
+    return ""
+
+
+def sanitize_name(name: str) -> str:
+    return re.sub(r'[\r\n"]+', " ", name).strip()
+
+
+def extract_contacts(vcf_dir: Path) -> list[str]:
+    entries: list[str] = []
+    seen: set[tuple[str, str]] = set()
+    for vcf_path in sorted(vcf_dir.rglob("*.vcf")):
+        try:
+            text = vcf_path.read_text(encoding="utf-8", errors="replace")
+            cards = list(vobject.readComponents(text))
+        except Exception:
+            continue
+        for card in cards:
+            if getattr(card, "name", "").upper() != "VCARD":
+                continue
+            display = ""
+            if hasattr(card, "fn") and str(card.fn.value).strip():
+                display = str(card.fn.value).strip()
+            elif hasattr(card, "n"):
+                n = card.n.value
+                display = " ".join(
+                    p.strip() for p in (n.given, n.additional, n.family) if p and p.strip()
+                )
+            display = sanitize_name(display)
+            if not display:
+                continue
+
+            tels = list(card.contents.get("tel", []))
+            for tel in tels:
+                num = normalize_phone(str(tel.value))
+                if not num:
+                    continue
+                label = phone_label(tel) if len(tels) > 1 else ""
+                full_name = f"{display} ({label})" if label else display
+                uri = f"sip:{num}@{SIP_DOMAIN}"
+                key = (full_name, uri)
+                if key not in seen:
+                    seen.add(key)
+                    entries.append(f'"{full_name}" <{uri}>')
+
+            for field in ("impp", "x-sip"):
+                for item in card.contents.get(field, []):
+                    val = str(item.value).strip()
+                    if val.lower().startswith("sip:"):
+                        uri = val if val.startswith("sip:") else "sip:" + val[4:]
+                        key = (display, uri)
+                        if key not in seen:
+                            seen.add(key)
+                            entries.append(f'"{display}" <{uri}>')
+    return sorted(entries, key=lambda s: s.lower())
+
+
+def write_managed_block(output_path: Path, entries: list[str]) -> None:
+    existing = output_path.read_text(encoding="utf-8") if output_path.exists() else ""
+    if BEGIN_MARKER in existing and END_MARKER in existing:
+        start = existing.index(BEGIN_MARKER)
+        end = existing.index(END_MARKER) + len(END_MARKER)
+        before = existing[:start].rstrip("\n")
+        after = existing[end:].lstrip("\n")
+    else:
+        before = existing.rstrip("\n")
+        after = ""
+
+    block_lines = [BEGIN_MARKER] + entries + [END_MARKER]
+    parts = [p for p in (before, "\n".join(block_lines), after) if p]
+    new_content = "\n\n".join(parts) + "\n"
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=".contacts.", dir=str(output_path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(new_content)
+        os.chmod(tmp_name, 0o600)
+        os.replace(tmp_name, output_path)
+    finally:
+        if os.path.exists(tmp_name):
+            os.unlink(tmp_name)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Sync CardDAV VCF contacts into baresip contacts")
+    parser.add_argument(
+        "--vcf-dir",
+        type=Path,
+        default=Path.home() / ".local/share/vdirsyncer/contacts",
+        help="Root directory containing synced .vcf files",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=Path.home() / ".baresip/contacts",
+        help="Target baresip contacts file",
+    )
+    args = parser.parse_args()
+
+    entries = extract_contacts(args.vcf_dir) if args.vcf_dir.exists() else []
+    write_managed_block(args.output, entries)
+    print(f"carddav-to-baresip: wrote {len(entries)} contact(s) to {args.output}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

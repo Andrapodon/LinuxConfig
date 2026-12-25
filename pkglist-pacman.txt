@@ -32,6 +32,7 @@ esphome
 esptool
 fastfetch
 firefox
+foot
 freecad
 fuzzel
 fzf
@@ -139,6 +140,7 @@ swayidle
 swayimg
 swaylock
 swaync
+swayosd
 system-config-printer
 tailscale
 texlive-basic

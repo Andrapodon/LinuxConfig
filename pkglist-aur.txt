@@ -8,6 +8,8 @@ jabref-bin
 orca-slicer-bin
 quarto-cli-bin
 seadrive-gui
+sway-audio-idle-inhibit-git
+sway-audio-idle-inhibit-git-debug
 swayhide
 tree-sitter-r
 yay-bin
